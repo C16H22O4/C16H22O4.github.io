@@ -12,7 +12,7 @@ const state = {
 const PAGE_SIZE = 50;
 const QUERY_RATE_WINDOW_MS = 1000;
 const QUERY_RATE_MAX_REQUESTS = 10;
-const STATIC_DATA_VERSION = "20260617-national17";
+const STATIC_DATA_VERSION = "20260829-person-province";
 const STATIC_LOAD_CONCURRENCY = 8;
 const THEME_STORAGE_KEY = "lanqiao-theme";
 const DEFAULT_THEME = "light";
@@ -57,6 +57,9 @@ const personControls = document.querySelector("#person-controls");
 const competitionControls = document.querySelector("#competition-controls");
 const qInput = document.querySelector("#q-input");
 const schoolInput = document.querySelector("#school-input");
+const personProvinceSearch = document.querySelector("#person-province-search");
+const personProvinceValue = document.querySelector("#person-province-value");
+const personProvinceMenu = document.querySelector("#person-province-menu");
 const resultsBody = document.querySelector("#results-body");
 const emptyState = document.querySelector("#empty-state");
 const personTableWrap = document.querySelector("#person-table-wrap");
@@ -243,7 +246,7 @@ function hasSearchInputKey(mode) {
 
 function currentSearchInputKey(mode) {
   if (mode === "person") {
-    return `${qInput.value.trim()}\u0000${schoolInput.value.trim()}`;
+    return `${qInput.value.trim()}\u0000${schoolInput.value.trim()}\u0000${personProvinceValue.value}`;
   }
   if (mode === "competition") {
     return `${competitionSchool.value.trim()}\u0000${competitionKeyword.value.trim()}`;
@@ -1197,12 +1200,21 @@ class StaticDataProviderV2 {
     return rows;
   }
 
+  async provinceRows(province) {
+    await this.dictionaries();
+    const provinceId = this.provinceIdByName.get(province) || 0;
+    if (!provinceId) return [];
+    const payload = await this.load(`/data/province_rows/${provinceId}.json`);
+    return this.decodeDeltas(payload);
+  }
+
   async search(params, page) {
     const limit = Number(params.get("limit") || PAGE_SIZE);
     const offset = Number(params.get("offset") || 0);
     const q = normalizeClientText(params.get("q"));
     const school = normalizeClientText(params.get("school"));
-    if (!q && !school) {
+    const province = params.get("province") || "";
+    if (!q && !school && !province) {
       const startShard = peopleShardForRow(offset + 1);
       const endShard = peopleShardForRow(offset + limit);
       const items = [];
@@ -1216,12 +1228,13 @@ class StaticDataProviderV2 {
         offset,
       };
     }
-    if (!q && school) {
+    if (!q && school && !province) {
       const lists = await this.schoolListsForQuery(school);
       const result = this.mergeDisjointSortedPage(lists, limit, offset);
       return { total: result.total, items: await this.loadRows(result.page), limit, offset };
     }
-    const rows = await this.rowsForSearch(q, school);
+    let rows = !q && !school && province ? await this.provinceRows(province) : await this.rowsForSearch(q, school);
+    if (province && (q || school)) rows = this.intersectSorted(rows, await this.provinceRows(province));
     return { total: rows.length, items: await this.loadRows(paginateItems(rows, limit, offset)), limit, offset };
   }
 
@@ -1528,6 +1541,34 @@ function renderProvinceMenu() {
   showProvinceMenu();
 }
 
+function renderPersonProvinceMenu() {
+  const query = personProvinceSearch.value;
+  const matches = provinceOptions
+    .map((option) => ({ option, score: provinceScore(option, query) }))
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score || Number(b.option.total || 0) - Number(a.option.total || 0) || a.option.label.localeCompare(b.option.label, "zh-CN"))
+    .slice(0, 20);
+  if (!matches.length) {
+    personProvinceMenu.innerHTML = `<div class="combo-empty">没有匹配省份</div>`;
+    showPersonProvinceMenu();
+    return;
+  }
+  personProvinceMenu.innerHTML = matches
+    .map(({ option }) => `<button class="combo-option" type="button" data-value="${escapeHtml(option.value)}">
+      <span>${escapeHtml(option.label)}</span>
+      <small>${formatInt(option.total)} 条</small>
+    </button>`)
+    .join("");
+  showPersonProvinceMenu();
+}
+
+function selectPersonProvince(value) {
+  const option = provinceOptions.find((item) => item.value === value);
+  personProvinceValue.value = option ? option.value : "";
+  personProvinceSearch.value = option ? option.label : "";
+  hidePersonProvinceMenu();
+}
+
 function selectProvince(value) {
   const option = provinceOptions.find((item) => item.value === value);
   provinceValue.value = option ? option.value : "";
@@ -1537,8 +1578,16 @@ function selectProvince(value) {
 }
 
 function positionProvinceMenu() {
-  if (provinceMenu.hidden) return;
-  const rect = provinceSearch.getBoundingClientRect();
+  positionComboMenu(provinceSearch, provinceMenu);
+}
+
+function positionPersonProvinceMenu() {
+  positionComboMenu(personProvinceSearch, personProvinceMenu);
+}
+
+function positionComboMenu(input, menu) {
+  if (menu.hidden) return;
+  const rect = input.getBoundingClientRect();
   const margin = 12;
   const viewportHeight = window.visualViewport?.height || window.innerHeight;
   const viewportWidth = window.visualViewport?.width || window.innerWidth;
@@ -1547,17 +1596,18 @@ function positionProvinceMenu() {
   const left = Math.min(Math.max(margin, rect.left), viewportWidth - width - margin);
   const availableBelow = viewportHeight - top - margin;
   const maxHeight = Math.max(96, Math.min(280, availableBelow));
-  provinceMenu.style.left = `${left}px`;
-  provinceMenu.style.top = `${top}px`;
-  provinceMenu.style.width = `${width}px`;
-  provinceMenu.style.maxHeight = `${maxHeight}px`;
+  menu.style.left = `${left}px`;
+  menu.style.top = `${top}px`;
+  menu.style.width = `${width}px`;
+  menu.style.maxHeight = `${maxHeight}px`;
 }
 
 function scheduleProvinceMenuPosition() {
-  if (provinceMenu.hidden || provinceMenuFrame) return;
+  if ((provinceMenu.hidden && personProvinceMenu.hidden) || provinceMenuFrame) return;
   provinceMenuFrame = window.requestAnimationFrame(() => {
     provinceMenuFrame = 0;
     positionProvinceMenu();
+    positionPersonProvinceMenu();
   });
 }
 
@@ -1569,6 +1619,36 @@ function showProvinceMenu() {
 function hideProvinceMenu() {
   provinceMenu.hidden = true;
   provinceMenu.removeAttribute("style");
+}
+
+function showPersonProvinceMenu() {
+  personProvinceMenu.hidden = false;
+  positionPersonProvinceMenu();
+}
+
+function hidePersonProvinceMenu() {
+  personProvinceMenu.hidden = true;
+  personProvinceMenu.removeAttribute("style");
+}
+
+function commitPersonProvinceText({ allowFirst = true } = {}) {
+  const query = textTokens(personProvinceSearch.value);
+  if (!query) {
+    selectPersonProvince("");
+    return true;
+  }
+  const exact = provinceOptions.find((option) => textTokens(option.label) === query || textTokens(option.value) === query);
+  if (exact) {
+    selectPersonProvince(exact.value);
+    return true;
+  }
+  if (!allowFirst) return false;
+  const first = personProvinceMenu.querySelector(".combo-option");
+  if (first) {
+    selectPersonProvince(first.dataset.value);
+    return true;
+  }
+  return false;
 }
 
 function commitProvinceText({ allowFirst = true } = {}) {
@@ -1644,6 +1724,7 @@ async function runSearch(push = true) {
   params.set("mode", "person");
   if (state.q) params.set("q", state.q);
   if (state.school) params.set("school", state.school);
+  if (personProvinceValue.value) params.set("province", personProvinceValue.value);
   addPageToUrl(params, page);
   const requestKey = searchRequestKey("person", params, page);
   if (isRepeatedSearchRequest("person", requestKey)) {
@@ -1958,6 +2039,7 @@ function hydrateFromUrl() {
   state.schoolPage = mode === "school" ? page : 1;
   qInput.value = params.get("q") || "";
   schoolInput.value = params.get("school") || "";
+  selectPersonProvince(mode === "person" ? params.get("province") || "" : "");
   scopeSelect.value = params.get("scope") || "";
   syncProvinceControl();
   if (scopeSelect.value === "provincial") {
@@ -2013,6 +2095,34 @@ homeLink.addEventListener("click", (event) => {
 themeToggle?.addEventListener("click", () => {
   const currentTheme = normalizeTheme(document.documentElement.dataset.theme);
   setTheme(currentTheme === "dark" ? "light" : "dark", true);
+});
+personProvinceSearch.addEventListener("input", () => {
+  personProvinceValue.value = "";
+  renderPersonProvinceMenu();
+});
+personProvinceSearch.addEventListener("focus", renderPersonProvinceMenu);
+personProvinceSearch.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    if (commitPersonProvinceText()) form.requestSubmit();
+  }
+  if (event.key === "Escape") hidePersonProvinceMenu();
+});
+personProvinceSearch.addEventListener("blur", () => {
+  window.setTimeout(() => {
+    if (!personProvinceValue.value && !commitPersonProvinceText({ allowFirst: false })) {
+      personProvinceSearch.value = "";
+    }
+    hidePersonProvinceMenu();
+  }, 120);
+});
+personProvinceMenu.addEventListener("mousedown", (event) => {
+  event.preventDefault();
+});
+personProvinceMenu.addEventListener("click", (event) => {
+  const option = event.target.closest(".combo-option");
+  if (!option) return;
+  selectPersonProvince(option.dataset.value);
 });
 scopeSelect.addEventListener("change", () => {
   resetPage("competition");
@@ -2106,6 +2216,7 @@ async function init() {
     fillSelect(editionSelect, "全部届次", [], true);
     fillSelect(languageSelect, "全部语言", []);
     fillSelect(groupSelect, "全部组别", []);
+    selectPersonProvince("");
     syncProvinceControl();
   } finally {
     hydrateFromUrl();

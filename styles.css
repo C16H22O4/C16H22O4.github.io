@@ -616,6 +616,10 @@ h1 {
   padding: 24px;
 }
 
+.search-grid {
+  grid-template-columns: minmax(190px, 1fr) minmax(190px, 1fr) 150px 90px;
+}
+
 .competition-grid {
   grid-template-columns: 150px minmax(190px, 1fr) 140px 160px 160px minmax(170px, 1fr) minmax(190px, 1fr) 90px;
 }

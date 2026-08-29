@@ -133,6 +133,11 @@
           <div class="search-grid" id="person-controls">
             <input id="q-input" name="q" autocomplete="off" placeholder="姓名 / 拼音首字母">
             <input id="school-input" name="school" autocomplete="off" placeholder="学校">
+            <div class="combo-field" id="person-province-combo">
+              <input id="person-province-search" type="search" autocomplete="off" placeholder="全部省份：中文 / 拼音 / 首字母" aria-label="省份">
+              <input id="person-province-value" name="province" type="hidden">
+              <div class="combo-menu" id="person-province-menu" role="listbox" hidden></div>
+            </div>
             <button type="submit">搜索</button>
           </div>
           <div class="competition-grid" id="competition-controls" hidden>
@@ -337,6 +342,6 @@
         </div>
       </section>
     </main>
-    <script src="/app.js?v=20260829-deduplicate-search"></script>
+    <script src="/app.js?v=20260829-searchable-person-province"></script>
   </body>
 </html>
