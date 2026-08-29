@@ -137,8 +137,8 @@ let dataProvider = null;
 let provinceMenuFrame = 0;
 let detailReturnTarget = null;
 const lastSearchInputKeys = { person: "", competition: "", school: "" };
-const activeSearchRequestKeys = { person: "", school: "" };
-const lastCompletedSearchRequestKeys = { person: "", school: "" };
+const activeSearchRequestKeys = { person: "", competition: "", school: "" };
+const lastCompletedSearchRequestKeys = { person: "", competition: "", school: "" };
 
 function normalizeTheme(value) {
   return value === "dark" || value === "light" ? value : DEFAULT_THEME;
@@ -1648,7 +1648,6 @@ async function runSearch(push = true) {
   const requestKey = searchRequestKey("person", params, page);
   if (isRepeatedSearchRequest("person", requestKey)) {
     restoreCachedPagination("person");
-    pushSearchUrl("person", params, push);
     return;
   }
   if (!reserveQuerySlot()) {
@@ -1713,7 +1712,6 @@ async function runCompetitionSearch(push = true) {
   const requestKey = searchRequestKey("competition", params, page);
   if (isRepeatedSearchRequest("competition", requestKey)) {
     restoreCachedPagination("competition");
-    pushSearchUrl("competition", params, push);
     return;
   }
   competitionBody.innerHTML = "";
@@ -1795,7 +1793,6 @@ async function runSchoolSearch(push = true) {
   const requestKey = searchRequestKey("school", params, page);
   if (isRepeatedSearchRequest("school", requestKey)) {
     restoreCachedPagination("school");
-    pushSearchUrl("school", params, push);
     return;
   }
   markSearchRequestStarted("school", requestKey);
