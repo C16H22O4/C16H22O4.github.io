@@ -10,7 +10,6 @@ const state = {
 };
 
 const PAGE_SIZE = 50;
-const QUERY_INTERVAL_MS = 500;
 const QUERY_RATE_WINDOW_MS = 1000;
 const QUERY_RATE_MAX_REQUESTS = 10;
 const STATIC_DATA_VERSION = "20260617-national17";
@@ -74,7 +73,6 @@ const languageSelect = document.querySelector("#language-select");
 const groupSelect = document.querySelector("#group-select");
 const competitionSchool = document.querySelector("#competition-school");
 const competitionKeyword = document.querySelector("#competition-keyword");
-const competitionSubmit = document.querySelector("#competition-submit");
 const metaLine = document.querySelector("#meta-line");
 const schoolMetaLine = document.querySelector("#school-meta-line");
 const schoolRankInput = document.querySelector("#school-rank-input");
@@ -132,7 +130,6 @@ const pagers = {
     goto: document.querySelector("#school-detail-goto-page"),
   },
 };
-let searchTimer = 0;
 let recentQueryTimes = [];
 let provinceOptions = [];
 let competitionOptions = { languages: [], groups: [], subjectsByEdition: {} };
@@ -1531,16 +1528,12 @@ function renderProvinceMenu() {
   showProvinceMenu();
 }
 
-function selectProvince(value, pushSearch = true) {
+function selectProvince(value) {
   const option = provinceOptions.find((item) => item.value === value);
   provinceValue.value = option ? option.value : "";
   provinceSearch.value = option ? option.label : "";
   provinceMenu.hidden = true;
   provinceSearch.classList.toggle("is-invalid", scopeSelect.value === "provincial" && !provinceValue.value);
-  if (pushSearch) {
-    resetPage("competition");
-    runCompetitionSearch();
-  }
 }
 
 function positionProvinceMenu() {
@@ -1936,24 +1929,6 @@ function renderSchoolDetail(payload, offset = 0) {
     .join("");
 }
 
-function scheduleCurrentSearch() {
-  if (!views.detail.hidden || !views.schoolDetail.hidden) return;
-  const inputKey = currentSearchInputKey(state.mode);
-  if (hasSearchInputKey(state.mode) && inputKey === lastSearchInputKeys[state.mode]) return;
-  syncSearchInputKey(state.mode);
-  resetPage(state.mode);
-  window.clearTimeout(searchTimer);
-  searchTimer = window.setTimeout(() => {
-    if (state.mode === "competition") {
-      runCompetitionSearch(false);
-    } else if (state.mode === "school") {
-      runSchoolSearch(false);
-    } else if (state.mode === "person") {
-      runSearch(false);
-    }
-  }, QUERY_INTERVAL_MS);
-}
-
 function reserveQuerySlot() {
   const now = Date.now();
   recentQueryTimes = recentQueryTimes.filter((seenAt) => now - seenAt < QUERY_RATE_WINDOW_MS);
@@ -2042,13 +2017,9 @@ themeToggle?.addEventListener("click", () => {
   const currentTheme = normalizeTheme(document.documentElement.dataset.theme);
   setTheme(currentTheme === "dark" ? "light" : "dark", true);
 });
-
-qInput.addEventListener("input", scheduleCurrentSearch);
-schoolInput.addEventListener("input", scheduleCurrentSearch);
 scopeSelect.addEventListener("change", () => {
   resetPage("competition");
   syncProvinceControl();
-  runCompetitionSearch();
 });
 provinceSearch.addEventListener("input", () => {
   provinceValue.value = "";
@@ -2059,7 +2030,7 @@ provinceSearch.addEventListener("focus", renderProvinceMenu);
 provinceSearch.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
     event.preventDefault();
-    commitProvinceText();
+    if (commitProvinceText()) form.requestSubmit();
   }
   if (event.key === "Escape") {
     hideProvinceMenu();
@@ -2084,27 +2055,16 @@ provinceMenu.addEventListener("click", (event) => {
 });
 window.addEventListener("resize", scheduleProvinceMenuPosition);
 window.addEventListener("scroll", scheduleProvinceMenuPosition, true);
-competitionSchool.addEventListener("input", scheduleCurrentSearch);
-competitionKeyword.addEventListener("input", scheduleCurrentSearch);
-schoolRankInput.addEventListener("input", scheduleCurrentSearch);
 editionSelect.addEventListener("change", () => {
   resetPage("competition");
   syncSubjectControls();
-  runCompetitionSearch();
 });
 languageSelect.addEventListener("change", () => {
   resetPage("competition");
-  runCompetitionSearch();
 });
 groupSelect.addEventListener("change", () => {
   resetPage("competition");
-  runCompetitionSearch();
 });
-competitionSubmit.addEventListener("click", () => {
-  resetPage("competition");
-  runCompetitionSearch();
-});
-
 document.addEventListener("click", (event) => {
   const personLink = event.target.closest("a[data-person]");
   if (personLink) {
