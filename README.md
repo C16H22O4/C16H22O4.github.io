@@ -120,6 +120,8 @@ data/meta.json
 
 这个项目适合直接部署到 GitHub Pages。推送到仓库后，在 GitHub 仓库设置中启用 Pages，并选择对应分支作为发布源即可。
 
+自定义域名配置为 `lqbfinder.site`，根目录的 `CNAME` 文件需随页面一同部署。DNS 中的 `@` A 记录指向 `185.199.108.153`，`www` CNAME 记录指向 `c16h22o4.github.io`。域名解析生效并由 GitHub Pages 签发证书后，在仓库的 Settings → Pages 中启用 Enforce HTTPS。
+
 由于项目使用前端路由，`404.html` 用来处理刷新详情页或直接访问子路径时的兜底。部署时请保留 `404.html`。
 
 ## 常见问题
