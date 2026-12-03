@@ -1,0 +1,132 @@
+[
+  {
+    "name": "recent-first-page",
+    "total": 211210,
+    "cold": {
+      "bytes": 5918576,
+      "requests": 12,
+      "decodes": 1000,
+      "localMs": 529
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 1000,
+      "localMs": 6
+    },
+    "directories": {
+      "dict.json": 187307,
+      "person_filters": 5670247,
+      "people": 61022
+    }
+  },
+  {
+    "name": "recent-name",
+    "total": 1,
+    "cold": {
+      "bytes": 6175981,
+      "requests": 14,
+      "decodes": 1000,
+      "localMs": 449
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 1000,
+      "localMs": 9
+    },
+    "directories": {
+      "dict.json": 187307,
+      "person_filters": 5670247,
+      "search": 257405,
+      "people": 61022
+    }
+  },
+  {
+    "name": "recent-school",
+    "total": 810,
+    "cold": {
+      "bytes": 7540297,
+      "requests": 39,
+      "decodes": 21000,
+      "localMs": 685
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 21000,
+      "localMs": 105
+    },
+    "directories": {
+      "dict.json": 187307,
+      "person_filters": 5670247,
+      "school_search_ids": 38766,
+      "school_rows": 295525,
+      "people": 1348452
+    }
+  },
+  {
+    "name": "school-ranking",
+    "total": 3,
+    "cold": {
+      "bytes": 363566,
+      "requests": 2,
+      "decodes": 0,
+      "localMs": 33
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 19
+    },
+    "directories": {
+      "dict.json": 187307,
+      "schools": 176259
+    }
+  },
+  {
+    "name": "competition-first-page",
+    "total": 5001,
+    "cold": {
+      "bytes": 700371,
+      "requests": 9,
+      "decodes": 50000,
+      "localMs": 253
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 18
+    },
+    "directories": {
+      "options.json": 4297,
+      "dict.json": 187307,
+      "competitions": 194964,
+      "people": 313803
+    }
+  },
+  {
+    "name": "competition-name",
+    "total": 341,
+    "cold": {
+      "bytes": 3491587,
+      "requests": 52,
+      "decodes": 48000,
+      "localMs": 415
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 41
+    },
+    "directories": {
+      "options.json": 4297,
+      "dict.json": 187307,
+      "competitions": 194964,
+      "people": 3105019
+    }
+  }
+]

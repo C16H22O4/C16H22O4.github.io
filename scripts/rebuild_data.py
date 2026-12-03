@@ -236,7 +236,7 @@ def main():
     dirs={}
     for d in out.iterdir():
         if d.is_dir():
-            fs=list(d.glob("*.json"));dirs[d.name]={"bytes":sum(f.stat().st_size for f in fs),"files":len(fs)}
+            fs=list(d.rglob("*.json"));dirs[d.name]={"bytes":sum(f.stat().st_size for f in fs),"files":len(fs)}
     manifest["sizeReport"]={"bytes":sum(f.stat().st_size for f in files),"files":len(files),"directories":dirs,"rootFiles":{f.name:f.stat().st_size for f in out.glob("*.json")}}
     write(out/"manifest.json",manifest)
 

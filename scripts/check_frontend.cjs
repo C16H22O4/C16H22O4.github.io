@@ -101,6 +101,9 @@ vm.runInContext(`
     { editions: '17', language: 'C/C++', years: new Set([17]) },
     { editions: '15,17', language: 'Python', years: new Set([15, 17]) },
     { editions: 'all', language: 'Java', years: null },
+    { editions: undefined, language: 'C/C++', years: new Set([15, 16, 17]) },
+    { editions: undefined, language: 'Java', years: new Set([15, 16, 17]) },
+    { editions: undefined, language: 'Python', years: new Set([15, 16, 17]) },
   ];
   const expected = cases.map(() => new Map());
   const allMedals = new Map();
@@ -155,6 +158,59 @@ vm.runInContext(`
   assert.equal(aggregate.summaries.size, allMedals.size);
   for (const [row, summary] of aggregate.summaries) {
     assert.deepEqual(Array.from(summary.slice(1)), allMedals.get(row));
+  }
+  const recentIndex = JSON.parse(fs.readFileSync(path.join(data, 'person_filters/index.json'), 'utf8')).recent;
+  if (recentIndex) {
+    const rawPeople = new Map();
+    for (const name of fs.readdirSync(path.join(data, 'people'))) {
+      for (const row of JSON.parse(fs.readFileSync(path.join(data, 'people', name), 'utf8'))) rawPeople.set(row[0], row);
+    }
+    for (const [language, preset] of Object.entries(recentIndex.presets)) {
+      const caseIndex = cases.findIndex(c => c.years?.size === 3 && c.language === language);
+      const sorted = sortExpected(expected[caseIndex]);
+      const cards = [];
+      for (let shard = 0; shard < Math.ceil(preset.total / preset.shardSize); shard++) {
+        cards.push(...JSON.parse(fs.readFileSync(path.join(data, 'person_filters/presets', preset.directory, `${shard}.json`), 'utf8')));
+      }
+      assert.equal(cards.length, sorted.length);
+      cards.forEach((card, i) => {
+        assert.deepEqual(card.slice(0, 5), rawPeople.get(card[0]).slice(0, 5));
+        assert.equal(card[0], sorted[i][0]);
+        assert.deepEqual(card.slice(5), sorted[i][1]);
+      });
+      // Exercise a query spanning a preset-file boundary and the last page.
+      for (const offset of [preset.shardSize - 25, Math.max(0, preset.total - 25)]) {
+        const page = await provider.search(new URLSearchParams({ language, offset: String(offset) }), 1);
+        assert.deepEqual(Array.from(page.items, p => p.rowNo), sorted.slice(offset, offset + 50).map(([row]) => row));
+      }
+    }
+    for (const sid of recentIndex.schools) {
+      const cards = JSON.parse(fs.readFileSync(path.join(data, 'person_filters/recent_schools', `${sid}.json`), 'utf8'));
+      for (const card of cards) {
+        assert.equal(card[4], sid);
+        assert.deepEqual(card.slice(0, 5), rawPeople.get(card[0]).slice(0, 5));
+        assert.deepEqual(card.slice(5, 13), expected[0].get(card[0]));
+        recentIndex.languages.forEach((language, i) => {
+          const caseIndex = cases.findIndex(c => c.years?.size === 3 && c.language === language);
+          const counts = expected[caseIndex].get(card[0]);
+          assert.deepEqual(card[13 + i], counts ? [...counts.slice(0, 6), counts[7]] : [0,0,0,0,0,0,0]);
+        });
+      }
+    }
+    for (const language of ['', ...recentIndex.languages]) {
+      const caseIndex = cases.findIndex(c => c.years?.size === 3 && c.language === language);
+      const allowedSchoolIds = new Set(dict.schools.filter(row => row[1].includes('南京理工大学')).map(row => row[0]));
+      const sorted = sortExpected(expected[caseIndex]).filter(([row]) => allowedSchoolIds.has(rawPeople.get(row)[4]));
+      const page = await provider.search(new URLSearchParams({ school: '南京理工大学', language }), 1);
+      assert.equal(page.total, sorted.length);
+      assert.deepEqual(Array.from(page.items, p => p.rowNo), sorted.slice(0, 50).map(([row]) => row));
+      const byName = await provider.search(new URLSearchParams({ q: '蒋润浩', language }), 1);
+      for (const person of byName.items) {
+        assert.deepEqual([person.nationalFirst, person.nationalSecond, person.nationalThird, person.provincialFirst,
+          person.provincialSecond, person.provincialThird, person.total], expected[caseIndex].get(person.pid).slice(0,7));
+      }
+    }
+    console.log('PASS: every precomputed page and school summary matches raw award history; boundary pagination and language filters agree.');
   }
   const noYears = await provider.search(new URLSearchParams({ editions: '' }), 1);
   assert.equal(noYears.total, 0);

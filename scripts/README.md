@@ -20,4 +20,10 @@ node scripts/check_frontend.cjs "../tmp/data-next"
 
 重建流程同时生成 `data/person_filters/`，按届数、语言保存选手奖项摘要，以支持选手页多届筛选、重新计数和排序。只更新这套摘要时，可以执行 `python scripts/build_person_filters.py data`，随后执行 `node scripts/check_frontend.cjs`，与完整选手明细逐条对照验证。
 
+其中 `presets/recent_*` 保存第 15、16、17 届的全语言及分语言排行，每片 500 位选手，包含展示所需的身份和奖项计数，查询只读取当前页所在的分片。`recent_schools/` 按学校保存这三届的奖项摘要；宽泛校名匹配超过 16 所学校时自动使用通用索引。其余届数组合沿用原有汇总。少量姓名命中先读取对应选手和明细，不扫描整个届数的摘要。
+
+使用 `node scripts/profile_queries.cjs` 测量真实数据提供器的首查/重复查询请求数、JSON 读取字节数、选手解码次数和本地处理耗时。输出的字节数是 HTTP 压缩前的 JSON 大小，本地耗时不包含互联网延迟；发布速度结论应据此区分。
+
+仅修改页面样式或交互时，更新 HTML 的 JS/CSS 版本即可。`STATIC_DATA_VERSION` 控制静态 JSON 的浏览器缓存，应仅在数据或数据协议发生变化时更新，避免每次页面调整都使已缓存的数据失效。项目通过静态 manifest 直接初始化，不再探测不存在的 `/api/meta`。
+
 `validate_data.py` 会逐条比对 PDF 获奖记录与比赛分片，验证选手明细、奖项汇总、学校排行、学校与省份索引，并核验已知的母校与独立学院样本。`check_frontend.cjs` 直接运行 `app.js` 中的真实数据提供器，检查中文和拼音查询、个人与学校详情、分页、省赛和第十七届国赛。

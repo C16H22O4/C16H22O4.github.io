@@ -4,6 +4,9 @@ from collections import defaultdict
 import json
 from pathlib import Path
 
+RECENT_EDITIONS = (15, 16, 17)
+PRESET_SHARD_SIZE = 500
+
 
 def read(path):
     return json.loads(path.read_text(encoding="utf-8"))
@@ -12,6 +15,49 @@ def read(path):
 def write(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def build_recent_presets(data, summaries, codes):
+    people = {}
+    for path in (data / "people").glob("*.json"):
+        for raw in read(path):
+            people[raw[0]] = raw
+    recent = {"": {}}
+    recent.update({language: {} for language in codes})
+    for (edition, language), rows in summaries.items():
+        if edition not in RECENT_EDITIONS:
+            continue
+        for row, raw in rows.items():
+            for selection in ("", language):
+                counts = recent[selection].setdefault(row, [0] * 7)
+                for column in range(6):
+                    counts[column] += raw[column + 1]
+                counts[6] |= raw[7]
+
+    def person_card(row, counts):
+        return [*people[row][:5], *counts[:6], sum(counts[:6]), counts[6]]
+
+    def ranking(raw):
+        return (*(-n for n in raw[5:12]), raw[0])
+
+    presets = {}
+    for language, rows in recent.items():
+        directory = "recent_" + (codes[language] if language else "all")
+        cards = sorted((person_card(row, counts) for row, counts in rows.items()), key=ranking)
+        for offset in range(0, len(cards), PRESET_SHARD_SIZE):
+            write(data / "person_filters" / "presets" / directory / f"{offset // PRESET_SHARD_SIZE}.json",
+                  cards[offset:offset + PRESET_SHARD_SIZE])
+        presets[language] = {"directory": directory, "total": len(cards), "shardSize": PRESET_SHARD_SIZE}
+    schools = defaultdict(list)
+    for row, counts in recent[""].items():
+        # One identity per person, followed by per-language counts and badges.
+        card = person_card(row, counts)
+        card.extend(recent[language].get(row, [0] * 7) for language in codes)
+        schools[people[row][4]].append(card)
+    for sid, cards in schools.items():
+        write(data / "person_filters" / "recent_schools" / f"{sid}.json", sorted(cards, key=ranking))
+    return {"editions": list(RECENT_EDITIONS), "languages": list(codes), "presets": presets,
+            "schools": sorted(schools)}
 
 
 def build_person_filters(data, update_manifest=True):
@@ -34,6 +80,7 @@ def build_person_filters(data, update_manifest=True):
         filename = f"{edition}_{codes[language]}.json"
         write(data / "person_filters" / filename, [rows[row] for row in sorted(rows)])
         index["shards"].append({"edition": edition, "language": language, "file": filename, "rows": len(rows)})
+    index["recent"] = build_recent_presets(data, summaries, codes)
     write(data / "person_filters/index.json", index)
     if update_manifest:
         manifest = read(data / "manifest.json")
@@ -42,7 +89,7 @@ def build_person_filters(data, update_manifest=True):
         report = manifest["sizeReport"]
         report["bytes"] = sum(p.stat().st_size for p in files)
         report["files"] = len(files)
-        shards = list((data / "person_filters").glob("*.json"))
+        shards = list((data / "person_filters").rglob("*.json"))
         report["directories"]["person_filters"] = {"bytes": sum(p.stat().st_size for p in shards), "files": len(shards)}
         write(data / "manifest.json", manifest)
     print(f"Built {len(summaries)} edition/language summaries", flush=True)

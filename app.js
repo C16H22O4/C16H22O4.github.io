@@ -13,7 +13,7 @@ const PAGE_SIZE = 50;
 const DEFAULT_PERSON_EDITIONS = [15, 16, 17];
 const QUERY_RATE_WINDOW_MS = 1000;
 const QUERY_RATE_MAX_REQUESTS = 10;
-const STATIC_DATA_VERSION = "20261203-home-search";
+const STATIC_DATA_VERSION = "20261203-query-performance";
 const STATIC_LOAD_CONCURRENCY = 8;
 const THEME_STORAGE_KEY = "lanqiao-theme";
 const DEFAULT_THEME = "light";
@@ -482,7 +482,9 @@ function versionedStaticUrl(url) {
 }
 
 async function fetchJson(url) {
-  const response = await fetch(versionedStaticUrl(url));
+  const response = await fetch(versionedStaticUrl(url), {
+    cache: String(url).startsWith("/data/") ? "force-cache" : "default",
+  });
   if (!response.ok) {
     const error = new Error(`HTTP ${response.status}`);
     error.status = response.status;
@@ -572,13 +574,8 @@ async function mapWithConcurrency(items, limit, mapper) {
 }
 
 async function createDataProvider() {
-  try {
-    await fetchJson("/api/meta");
-    return new ApiDataProvider();
-  } catch {
-    const manifest = await fetchJson("/data/manifest.json");
-    return new StaticDataProviderV2(manifest);
-  }
+  const manifest = await fetchJson("/data/manifest.json");
+  return new StaticDataProviderV2(manifest);
 }
 
 class ApiDataProvider {
@@ -837,11 +834,16 @@ class StaticDataProviderV2 {
     this.regionById = new Map();
     this.dictionariesPromise = null;
     this.personScopes = new Map();
+    this.peopleShards = new Map();
+    this.detailShards = new Map();
+    this.scopedSchoolResults = new Map();
   }
 
   async load(path) {
     if (!this.cache.has(path)) {
-      this.cache.set(path, fetchJson(path));
+      const request = fetchJson(path);
+      this.cache.set(path, request);
+      request.catch(() => this.cache.delete(path));
     }
     return this.cache.get(path);
   }
@@ -1093,15 +1095,22 @@ class StaticDataProviderV2 {
   }
 
   async loadPeopleShard(shard) {
-    await this.dictionaries();
-    const rawItems = await this.load(`/data/people/${shard}.json`);
-    const items = rawItems.map((item) => this.decodePerson(item));
-    for (const item of items) {
-      this.personById.set(item.id, item);
-      this.personByPid.set(item.pid, item);
-      this.personByRow.set(item.rowNo, item);
+    if (!this.peopleShards.has(shard)) {
+      const request = (async () => {
+        await this.dictionaries();
+        const rawItems = await this.load(`/data/people/${shard}.json`);
+        const items = rawItems.map((item) => this.decodePerson(item));
+        for (const item of items) {
+          this.personById.set(item.id, item);
+          this.personByPid.set(item.pid, item);
+          this.personByRow.set(item.rowNo, item);
+        }
+        return items;
+      })();
+      this.peopleShards.set(shard, request);
+      request.catch(() => this.peopleShards.delete(shard));
     }
-    return items;
+    return this.peopleShards.get(shard);
   }
 
   async loadPersonByRow(rowNo) {
@@ -1135,12 +1144,16 @@ class StaticDataProviderV2 {
   }
 
   async allSchools() {
-    await this.dictionaries();
-    const schools = (await this.load("/data/schools/index.json")).map((item) => this.decodeSchool(item));
-    for (const school of schools) {
-      this.schoolByName.set(school.school, school);
+    if (!this.schoolSummaries) {
+      this.schoolSummaries = (async () => {
+        await this.dictionaries();
+        const schools = (await this.load("/data/schools/index.json")).map((item) => this.decodeSchool(item));
+        for (const school of schools) this.schoolByName.set(school.school, school);
+        return schools;
+      })();
+      this.schoolSummaries.catch(() => { this.schoolSummaries = null; });
     }
-    return schools;
+    return this.schoolSummaries;
   }
 
   async tokenIds(kind, token) {
@@ -1171,10 +1184,12 @@ class StaticDataProviderV2 {
   }
 
   async intersectTokenRows(directory, kind, tokens) {
-    let current = null;
-    for (const token of [...new Set(tokens)].filter(Boolean)) {
-      const rows = await this.tokenRows(directory, kind, token);
-      current = current === null ? rows : this.intersectSorted(current, rows);
+    const lists = await Promise.all([...new Set(tokens)].filter(Boolean)
+      .map((token) => this.tokenRows(directory, kind, token)));
+    lists.sort((a, b) => a.length - b.length);
+    let current = lists[0] || [];
+    for (const rows of lists.slice(1)) {
+      current = this.intersectSorted(current, rows);
       if (!current.length) break;
     }
     return current || [];
@@ -1196,16 +1211,16 @@ class StaticDataProviderV2 {
   }
 
   async schoolListsForQuery(query) {
+    return this.schoolListsForIds(await this.schoolIdsForQuery(query));
+  }
+
+  async schoolIdsForQuery(query) {
     const q = normalizeClientText(query);
     if (!q) return [];
-    if (/^[0-9a-z]{1,24}$/.test(q)) return this.schoolListsForIds(await this.tokenRows("school_search_ids", "p", q));
-    const grams = this.queryBigrams(q);
-    if (grams.length) {
-      const schoolIds = await this.intersectTokenRows("school_search_ids", "n", grams);
-      if (schoolIds.length || q.length > 1) return this.schoolListsForIds(schoolIds);
-    }
-    const chars = [...new Set([...q].filter(Boolean))];
-    return this.schoolListsForIds(await this.intersectTokenRows("school_search_ids", "c", chars));
+    if (/^[0-9a-z]{1,24}$/.test(q)) return this.tokenRows("school_search_ids", "p", q);
+    await this.dictionaries();
+    return [...this.schoolById.values()].filter((item) =>
+      normalizeClientText(item.norm || item.school).includes(q)).map((item) => item.id);
   }
 
   async schoolListsForIds(schoolIds) {
@@ -1284,19 +1299,47 @@ class StaticDataProviderV2 {
   }
 
   async scopedPersonSearch(params, editions, language) {
+    const limit = Number(params.get("limit") || PAGE_SIZE);
+    const offset = Number(params.get("offset") || 0);
+    if (editions && !editions.length) return { total: 0, items: [], limit, offset };
     await this.dictionaries();
-    const scope = await this.personScope(editions, language);
     const q = normalizeClientText(params.get("q"));
     const school = normalizeClientText(params.get("school"));
     const province = params.get("province") || "";
+    const index = await this.load("/data/person_filters/index.json");
+    const isRecent = editions && index.recent && editions.join(",") === index.recent.editions.join(",");
+    if (isRecent && !q && !province) {
+      if (school) {
+        const result = await this.recentSchoolSearch(index.recent, school, language, limit, offset);
+        if (result) return result;
+      } else {
+        const preset = index.recent.presets[language];
+        if (!preset) return { total: 0, items: [], limit, offset };
+        const firstShard = Math.floor(offset / preset.shardSize);
+        const lastShard = Math.min(Math.floor((offset + limit - 1) / preset.shardSize),
+          Math.ceil(preset.total / preset.shardSize) - 1);
+        const shards = Array.from({ length: Math.max(0, lastShard - firstShard + 1) }, (_, i) => firstShard + i);
+        const payloads = await mapWithConcurrency(shards, STATIC_LOAD_CONCURRENCY,
+          (shard) => this.load(`/data/person_filters/presets/${preset.directory}/${shard}.json`));
+        const start = offset - firstShard * preset.shardSize;
+        return { total: preset.total, items: payloads.flat().slice(start, start + limit).map((raw) => this.decodePerson(raw)), limit, offset };
+      }
+    }
     let allowed = q || school ? new Set(await this.rowsForSearch(q, school)) : null;
     if (province) {
       const provinceRows = await this.provinceRows(province);
       allowed = new Set(allowed ? provinceRows.filter((row) => allowed.has(row)) : provinceRows);
     }
+    if (allowed && !allowed.size) return { total: 0, items: [], limit, offset };
+    if (allowed && allowed.size <= 512 &&
+        new Set([...allowed].map((row) => peopleShardForRow(row))).size <= 8) {
+      const rows = [...allowed];
+      const people = await this.loadRows(rows);
+      const shards = [...new Set(people.map((person) => detailShardForPid(person.pid)))];
+      if (shards.length <= 8) return this.smallScopedSearch(people, shards, editions, language, limit, offset);
+    }
+    const scope = await this.personScope(editions, language);
     const rows = allowed ? scope.rows.filter((row) => allowed.has(row)) : scope.rows;
-    const limit = Number(params.get("limit") || PAGE_SIZE);
-    const offset = Number(params.get("offset") || 0);
     const people = await this.loadRows(paginateItems(rows, limit, offset));
     const items = people.map((person) => {
       const summary = scope.summaries.get(person.rowNo);
@@ -1309,6 +1352,72 @@ class StaticDataProviderV2 {
       };
     });
     return { total: rows.length, items, limit, offset };
+  }
+
+  async recentSchoolSearch(recent, school, language, limit, offset) {
+    const key = `${school}:${language}`;
+    if (!this.scopedSchoolResults.has(key)) {
+      const request = (async () => {
+        const published = new Set(recent.schools);
+        const ids = (await this.schoolIdsForQuery(school)).filter((id) => published.has(id));
+        // Broad keywords should use the global summaries, not thousands of files.
+        if (ids.length > 16) return null;
+        const payloads = await mapWithConcurrency(ids, STATIC_LOAD_CONCURRENCY,
+          (id) => this.load(`/data/person_filters/recent_schools/${id}.json`));
+        const languageIndex = recent.languages.indexOf(language);
+        if (language && languageIndex < 0) return [];
+        const people = [];
+        for (const raw of payloads.flat()) {
+          const card = raw.slice(0, 13);
+          if (language) {
+            const counts = raw[13 + languageIndex];
+            if (!counts || !counts.slice(0, 6).some(Boolean)) continue;
+            card.splice(5, 8, ...counts.slice(0, 6), counts.slice(0, 6).reduce((a, b) => a + b, 0), counts[6]);
+          }
+          people.push(this.decodePerson(card));
+        }
+        return people.sort((a, b) => compareMedalDesc(a, b) || a.rowNo - b.rowNo);
+      })();
+      this.scopedSchoolResults.set(key, request);
+      request.catch(() => this.scopedSchoolResults.delete(key));
+      if (this.scopedSchoolResults.size > 8) this.scopedSchoolResults.delete(this.scopedSchoolResults.keys().next().value);
+    }
+    const people = await this.scopedSchoolResults.get(key);
+    if (!people) return null;
+    return { total: people.length, items: paginateItems(people, limit, offset), limit, offset };
+  }
+
+  async loadDetailMap(shard) {
+    if (!this.detailShards.has(shard)) {
+      const request = this.load(`/data/details/${shard}.json`).then((entries) => new Map(entries));
+      this.detailShards.set(shard, request);
+      request.catch(() => this.detailShards.delete(shard));
+    }
+    return this.detailShards.get(shard);
+  }
+
+  async smallScopedSearch(people, shards, editions, language, limit, offset) {
+    await mapWithConcurrency(shards, STATIC_LOAD_CONCURRENCY, (shard) => this.loadDetailMap(shard));
+    const selected = editions === null ? null : new Set(editions);
+    const items = [];
+    for (const person of people) {
+      const records = (await this.loadDetailMap(detailShardForPid(person.pid))).get(person.pid) || [];
+      const counts = [0, 0, 0, 0, 0, 0];
+      let flags = 0;
+      for (const record of records) {
+        if (selected && !selected.has(record[0])) continue;
+        if (language && this.subjectById.get(record[5])?.language !== language) continue;
+        counts[(record[1] === 2 ? 0 : 3) + Math.max(record[6], 1) - 1] += 1;
+        if (record[4] === 1) flags |= record[1] === 2 ? 2 : 1;
+      }
+      const total = counts.reduce((a, b) => a + b, 0);
+      if (!total) continue;
+      items.push({ ...person, nationalFirst: counts[0], nationalSecond: counts[1], nationalThird: counts[2],
+        provincialFirst: counts[3], provincialSecond: counts[4], provincialThird: counts[5], total,
+        hasProvincialChampion: Boolean(flags & 1), hasNationalChampion: Boolean(flags & 2) });
+    }
+    items.sort((a, b) => compareMedalDesc(a, b) || a.rowNo - b.rowNo);
+    return { total: items.length, items: paginateItems(items, limit, offset), limit, offset };
   }
 
   async search(params, page) {
@@ -1356,6 +1465,8 @@ class StaticDataProviderV2 {
     if (scope === "provincial" && !province) return { error: "province_required", message: "查询省赛名单时必须选择省份。" };
     const options = await this.competitionOptions();
     await this.dictionaries();
+    const nameQuery = normalizeClientText(params.get("q"));
+    const nameCandidates = nameQuery ? this.candidateIds(nameQuery) : null;
     const provinceId = scope === "provincial" ? await this.provinceId(province) : 0;
     const index = await this.load("/data/competitions/index.json");
     const languages = filterValues(language);
@@ -1386,7 +1497,6 @@ class StaticDataProviderV2 {
       }
     }
     const schoolQ = normalizeClientText(params.get("school"));
-    const q = normalizeClientText(params.get("q"));
     let filtered = items;
     if (schoolQ) {
       filtered = filtered.filter((entry) => {
@@ -1394,18 +1504,21 @@ class StaticDataProviderV2 {
         return normalizeClientText(schoolItem.norm || schoolItem.school).includes(schoolQ);
       });
     }
-    if (q) {
-      const qRows = [];
-      for (const entry of filtered) {
-        const person = await this.loadPersonByRow(entry.row[1]);
-        if (person && normalizeClientText(person.name).includes(q)) qRows.push(entry);
+    if (nameQuery) {
+      const allowed = new Set(await nameCandidates);
+      filtered = filtered.filter((entry) => allowed.has(entry.row[1]));
+      // Single-character and bigram postings already mean a literal substring.
+      if (!/^[\p{Script=Han}]{1,2}$/u.test(nameQuery)) {
+        await this.loadRows([...new Set(filtered.map((entry) => entry.row[1]))]);
+        filtered = filtered.filter((entry) => normalizeClientText(this.personByRow.get(entry.row[1])?.name).includes(nameQuery));
       }
-      filtered = qRows;
     }
     filtered.sort((a, b) => this.compareCompetitionEntry(a, b));
+    const pageItems = paginateItems(filtered, limit, offset);
+    await this.loadRows(pageItems.map((entry) => entry.row[1]));
     return {
       total: filtered.length,
-      items: await Promise.all(paginateItems(filtered, limit, offset).map((entry) => this.decodeCompetitionEntry(entry))),
+      items: await Promise.all(pageItems.map((entry) => this.decodeCompetitionEntry(entry))),
       limit,
       offset,
     };

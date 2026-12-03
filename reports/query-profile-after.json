@@ -1,0 +1,130 @@
+[
+  {
+    "name": "recent-first-page",
+    "total": 211210,
+    "cold": {
+      "bytes": 231626,
+      "requests": 3,
+      "decodes": 50,
+      "localMs": 10
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 50,
+      "localMs": 1
+    },
+    "directories": {
+      "dict.json": 187307,
+      "person_filters": 44319
+    }
+  },
+  {
+    "name": "recent-name",
+    "total": 1,
+    "cold": {
+      "bytes": 933337,
+      "requests": 6,
+      "decodes": 1000,
+      "localMs": 27
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 0
+    },
+    "directories": {
+      "dict.json": 187307,
+      "person_filters": 13054,
+      "search": 257405,
+      "people": 61022,
+      "details": 414549
+    }
+  },
+  {
+    "name": "recent-school",
+    "total": 810,
+    "cold": {
+      "bytes": 293496,
+      "requests": 5,
+      "decodes": 810,
+      "localMs": 31
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 0
+    },
+    "directories": {
+      "dict.json": 187307,
+      "person_filters": 106189
+    }
+  },
+  {
+    "name": "school-ranking",
+    "total": 3,
+    "cold": {
+      "bytes": 363566,
+      "requests": 2,
+      "decodes": 0,
+      "localMs": 27
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 11
+    },
+    "directories": {
+      "dict.json": 187307,
+      "schools": 176259
+    }
+  },
+  {
+    "name": "competition-first-page",
+    "total": 5001,
+    "cold": {
+      "bytes": 700371,
+      "requests": 9,
+      "decodes": 5000,
+      "localMs": 63
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 15
+    },
+    "directories": {
+      "options.json": 4297,
+      "dict.json": 187307,
+      "competitions": 194964,
+      "people": 313803
+    }
+  },
+  {
+    "name": "competition-name",
+    "total": 341,
+    "cold": {
+      "bytes": 1024448,
+      "requests": 12,
+      "decodes": 7000,
+      "localMs": 62
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 12
+    },
+    "directories": {
+      "options.json": 4297,
+      "dict.json": 187307,
+      "search": 193783,
+      "competitions": 194964,
+      "people": 444097
+    }
+  }
+]
