@@ -70,7 +70,7 @@ http://localhost:8000
 
 比赛入口支持省赛/国赛、赛区选择，以及届数、语言、组别多选。多选条件在结果页和刷新后保留。
 
-首页轮播的每一页是 `#promo-track` 内的一个 `<article class="promo-slide">`。新增广告时，在 `index.html` 和 `404.html` 的该容器内加入一页并填写内容、链接即可。每 6.5 秒自动切换，支持左右按钮、分页圆点、触摸滑动和方向键，悬停或聚焦时暂停，并遵循减少动态效果设置。
+首页轮播的每一页是 `#promo-track` 内的一个 `<article class="promo-slide">`。新增广告时，在 `index.html` 和 `404.html` 的该容器内加入一页并填写内容、链接即可。每 5 秒自动切换，支持左右按钮、分页圆点、触摸滑动和方向键。手动切换后重新计时，鼠标停留或点击切换按钮不会停止自动播放；可用暂停按钮停止。键盘聚焦广告正文、离开首页或切换到后台时暂停，返回后恢复。开启系统的减少动态效果设置时默认暂停，点击「继续轮播」可启用无滚动动画的自动切换。
 
 模拟赛广告位于 `assets/promos/`，包含桌面横幅、手机横幅和可直接分享的 `lanqiao-372249-poster.png` 海报。横幅优先使用 WebP，提供 PNG 回退。需要重新制作图片时，在安装了微软雅黑字体的 Windows 环境运行 `python -m pip install -r scripts/requirements.txt`，然后运行 `python scripts/create_contest_promo.py`。
 

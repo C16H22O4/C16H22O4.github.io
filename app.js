@@ -1741,53 +1741,69 @@ function initHomeCarousel() {
     `<button type="button" aria-label="推荐 ${i + 1}" aria-current="${i === 0}" data-slide="${i}"></button>`).join("");
   let active = 0;
   let timer;
-  let paused = false;
   const pauseButton = document.querySelector("#promo-pause");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let paused = reducedMotion.matches;
+  const updatePauseButton = () => {
+    pauseButton.textContent = paused ? "▶" : "Ⅱ";
+    pauseButton.setAttribute("aria-label", paused ? "继续轮播" : "暂停轮播");
+    pauseButton.setAttribute("aria-pressed", String(paused));
+  };
   const goTo = (index) => {
+    if (!track.clientWidth) return;
     active = (index + slides.length) % slides.length;
     track.scrollTo({ left: active * track.clientWidth, behavior: reducedMotion.matches ? "instant" : "smooth" });
   };
   const stop = () => window.clearInterval(timer);
   const start = () => {
     stop();
-    if (!paused && !document.hidden && state.mode === "home" && !reducedMotion.matches &&
-        !carousel.matches(":hover") && !carousel.contains(document.activeElement)) {
-      timer = window.setInterval(() => goTo(active + 1), 6500);
+    // Keep focused slide content stable for keyboard users. Pointer focus and
+    // the navigation controls must not prevent playback, especially Resume.
+    const keyboardReading = track.contains(document.activeElement) && document.activeElement.matches(":focus-visible");
+    if (!paused && !document.hidden && state.mode === "home" && !keyboardReading) {
+      timer = window.setInterval(() => goTo(active + 1), 5000);
     }
   };
-  document.querySelector("#promo-prev").addEventListener("click", () => goTo(active - 1));
-  document.querySelector("#promo-next").addEventListener("click", () => goTo(active + 1));
+  const selectSlide = (index) => {
+    goTo(index);
+    start();
+  };
+  document.querySelector("#promo-prev").addEventListener("click", () => selectSlide(active - 1));
+  document.querySelector("#promo-next").addEventListener("click", () => selectSlide(active + 1));
   pauseButton.addEventListener("click", () => {
     paused = !paused;
-    pauseButton.textContent = paused ? "▶" : "Ⅱ";
-    pauseButton.setAttribute("aria-label", paused ? "继续轮播" : "暂停轮播");
-    pauseButton.setAttribute("aria-pressed", String(paused));
+    updatePauseButton();
     start();
   });
   dots.addEventListener("click", (event) => {
     const button = event.target.closest("[data-slide]");
-    if (button) goTo(Number(button.dataset.slide));
+    if (button) selectSlide(Number(button.dataset.slide));
   });
   track.addEventListener("scroll", () => {
-    active = Math.round(track.scrollLeft / track.clientWidth);
+    if (!track.clientWidth) return;
+    active = Math.max(0, Math.min(slides.length - 1, Math.round(track.scrollLeft / track.clientWidth)));
     [...dots.children].forEach((dot, i) => dot.setAttribute("aria-current", String(i === active)));
     slides.forEach((slide, i) => { slide.inert = i !== active; });
   }, { passive: true });
   track.addEventListener("keydown", (event) => {
     if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
     event.preventDefault();
-    goTo(active + (event.key === "ArrowLeft" ? -1 : 1));
+    selectSlide(active + (event.key === "ArrowLeft" ? -1 : 1));
   });
-  carousel.addEventListener("mouseenter", stop);
-  carousel.addEventListener("mouseleave", start);
-  carousel.addEventListener("focusin", stop);
+  carousel.addEventListener("focusin", start);
   carousel.addEventListener("focusout", () => window.setTimeout(start, 0));
   document.addEventListener("visibilitychange", start);
-  window.addEventListener("resize", () => track.scrollTo({ left: active * track.clientWidth, behavior: "instant" }));
-  reducedMotion.addEventListener("change", start);
+  window.addEventListener("resize", () => {
+    if (track.clientWidth) track.scrollTo({ left: active * track.clientWidth, behavior: "instant" });
+  });
+  reducedMotion.addEventListener("change", () => {
+    if (reducedMotion.matches) paused = true;
+    updatePauseButton();
+    start();
+  });
   carousel.addEventListener("homevisibility", start);
   slides.forEach((slide, i) => { slide.inert = i !== 0; });
+  updatePauseButton();
   start();
 }
 
