@@ -16,6 +16,7 @@ import re
 from pypinyin import lazy_pinyin
 
 from pdf_awards import clean
+from build_person_filters import build_person_filters
 
 
 def read(path):
@@ -228,7 +229,9 @@ def main():
         if sid in school_rows:
             for token in tokens(school):school_search[token].append(sid)
     write_tokens(out,"school_search_ids",school_search)
+    build_person_filters(out, update_manifest=False)
     manifest={"schema":"static_v2","generatedAt":now,"pageSize":50,"personShardSize":1000,"detailShardSize":5000,"schoolRowShardSize":256,"tokenShards":256,"lookupPrefixLength":2,"meta":meta,"competitionCount":len(competitions)}
+    manifest["personFilters"]={"schema":"person_medals_v1","index":"/data/person_filters/index.json"}
     files=list(out.rglob("*.json"))
     dirs={}
     for d in out.iterdir():

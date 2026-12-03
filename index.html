@@ -18,7 +18,7 @@
         document.documentElement.dataset.theme = theme;
       })();
     </script>
-    <link rel="stylesheet" href="/styles.css?v=20260701-theme">
+    <link rel="stylesheet" href="/styles.css?v=20261203-person-edition-language">
   </head>
   <body>
     <header class="site-header">
@@ -138,7 +138,23 @@
               <input id="person-province-value" name="province" type="hidden">
               <div class="combo-menu" id="person-province-menu" role="listbox" hidden></div>
             </div>
+            <div class="person-edition-filter" id="person-edition-filter">
+              <button class="person-edition-button" id="person-edition-button" type="button" aria-expanded="false" aria-controls="person-edition-menu" aria-label="筛选比赛届数">
+                <span>届数：第 15、16、17 届</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+              </button>
+              <div class="person-edition-menu" id="person-edition-menu" role="group" aria-label="选择比赛届数" hidden>
+                <div class="person-edition-actions">
+                  <button type="button" data-editions="recent">第 15–17 届</button>
+                  <button type="button" data-editions="all">全选</button>
+                  <button type="button" data-editions="clear">清空</button>
+                </div>
+                <div class="person-edition-options" id="person-edition-options"></div>
+                <button class="person-edition-apply" type="button" data-editions="apply">应用筛选</button>
+              </div>
+            </div>
+            <select id="person-language-select" aria-label="选手比赛语言"><option value="">全部语言</option></select>
             <button type="submit">搜索</button>
+            <p class="person-filter-help" id="person-filter-help" aria-live="polite">奖项统计与排序按所选届数、语言计算。</p>
           </div>
           <div class="competition-grid" id="competition-controls" hidden>
             <select id="scope-select" aria-label="赛段">
@@ -342,6 +358,6 @@
         </div>
       </section>
     </main>
-    <script src="/app.js?v=20261203-official-pdf-schools"></script>
+    <script src="/app.js?v=20261203-person-edition-language"></script>
   </body>
 </html>

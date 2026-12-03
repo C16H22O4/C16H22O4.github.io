@@ -23,6 +23,7 @@ const context = vm.createContext({
 });
 vm.runInContext(`
   const PAGE_SIZE = 50;
+  const DEFAULT_PERSON_EDITIONS = [15, 16, 17];
   const STATIC_LOAD_CONCURRENCY = 8;
   const columns = [['nationalFirst'], ['nationalSecond'], ['nationalThird'],
     ['provincialFirst'], ['provincialSecond'], ['provincialThird'], ['total']];
@@ -49,14 +50,14 @@ vm.runInContext(`
     assert(last.items.every(person => person.school === school));
     console.log(school, detail.total, 'people; exact school detail and pagination passed');
   }
-  const params = new URLSearchParams({ q: '张永辉', school: '南京理工大学', limit: '50', offset: '0' });
+  const params = new URLSearchParams({ q: '张永辉', school: '南京理工大学', editions: 'all', limit: '50', offset: '0' });
   const search = await provider.search(params, 1);
   const person = search.items.find(item => item.name === '张永辉' && item.school === '南京理工大学');
   assert(person);
   const detail = await provider.contestant(person.id);
   assert.equal(detail.contestant.school, '南京理工大学');
   assert(detail.records.some(r => r.edition === 4 && r.scope === 'provincial'));
-  const pinyin = await provider.search(new URLSearchParams({ q: 'zyh', school: '南京理工大学' }), 1);
+  const pinyin = await provider.search(new URLSearchParams({ q: 'zyh', school: '南京理工大学', editions: 'all' }), 1);
   assert(pinyin.items.some(item => item.id === person.id));
   const competition = await provider.competition(new URLSearchParams({
     scope: 'provincial', edition: '4', province: '江苏', q: '张永辉',
@@ -69,5 +70,139 @@ vm.runInContext(`
   assert(national.items.length === 50 && national.items[0].rank === 1);
   const missing = await provider.competition(new URLSearchParams({ scope: 'national', edition: '16' }), 1);
   assert.equal(missing.total, 0);
+  // Build expectations independently from raw award records, without using
+  // the generated edition/language summaries.
+  const dict = JSON.parse(fs.readFileSync(path.join(data, 'dict.json'), 'utf8'));
+  const languageBySubject = new Map(dict.subjects.map(row => [row[0], row[1]]));
+  const cases = [
+    { editions: undefined, language: '', years: new Set([15, 16, 17]) },
+    { editions: '17', language: 'C/C++', years: new Set([17]) },
+    { editions: '15,17', language: 'Python', years: new Set([15, 17]) },
+    { editions: 'all', language: 'Java', years: null },
+  ];
+  const expected = cases.map(() => new Map());
+  const allMedals = new Map();
+  for (const filename of fs.readdirSync(path.join(data, 'details'))) {
+    const entries = JSON.parse(fs.readFileSync(path.join(data, 'details', filename), 'utf8'));
+    for (const [pid, records] of entries) {
+      const all = [0, 0, 0, 0, 0, 0, 0, 0];
+      const values = cases.map(() => [0, 0, 0, 0, 0, 0, 0, 0]);
+      for (const record of records) {
+        const [edition, scope, , , rank, subject, award] = record;
+        const medal = (scope === 2 ? 0 : 3) + Math.max(award, 1) - 1;
+        all[medal]++; all[6]++;
+        if (rank === 1) all[7] |= scope === 2 ? 2 : 1;
+        cases.forEach((selection, i) => {
+          if (selection.years && !selection.years.has(edition)) return;
+          if (selection.language && selection.language !== languageBySubject.get(subject)) return;
+          values[i][medal]++; values[i][6]++;
+          if (rank === 1) values[i][7] |= scope === 2 ? 2 : 1;
+        });
+      }
+      allMedals.set(pid, all);
+      values.forEach((value, i) => { if (value[6]) expected[i].set(pid, value); });
+    }
+  }
+  const sortExpected = values => [...values].sort((a, b) => {
+    for (let i = 0; i <= 6; i++) if (a[1][i] !== b[1][i]) return b[1][i] - a[1][i];
+    return a[0] - b[0];
+  });
+  for (let i = 0; i < cases.length; i++) {
+    const selection = cases[i];
+    const params = new URLSearchParams({ language: selection.language });
+    if (selection.editions !== undefined) params.set('editions', selection.editions);
+    const scope = await provider.personScope(selection.years ? [...selection.years] : null, selection.language);
+    assert.equal(scope.summaries.size, expected[i].size);
+    for (const [row, summary] of scope.summaries) {
+      assert.deepEqual(Array.from(summary.slice(1)), expected[i].get(row));
+    }
+    const first = await provider.search(params, 1);
+    const sorted = sortExpected(expected[i]);
+    assert.equal(first.total, sorted.length);
+    assert.deepEqual(Array.from(first.items, p => p.pid), sorted.slice(0, 50).map(([pid]) => pid));
+    params.set('offset', '50');
+    const second = await provider.search(params, 2);
+    assert.deepEqual(Array.from(second.items, p => p.pid), sorted.slice(50, 100).map(([pid]) => pid));
+    const sample = first.items[0];
+    const combined = new URLSearchParams(params);
+    combined.set('offset', '0'); combined.set('q', sample.name); combined.set('school', sample.school);
+    assert((await provider.search(combined, 1)).items.some(p => p.id === sample.id));
+    console.log(selection.editions || 'default 15,16,17', selection.language || 'all languages', first.total, 'people; all award counts and pagination passed');
+  }
+  const aggregate = await provider.personScope(null, '');
+  assert.equal(aggregate.summaries.size, allMedals.size);
+  for (const [row, summary] of aggregate.summaries) {
+    assert.deepEqual(Array.from(summary.slice(1)), allMedals.get(row));
+  }
+  const noYears = await provider.search(new URLSearchParams({ editions: '' }), 1);
+  assert.equal(noYears.total, 0);
+  const noResult = await provider.search(new URLSearchParams({ editions: '1', language: 'Python' }), 1);
+  assert.equal(noResult.total, 0);
+  const defaultPage = await provider.search(new URLSearchParams(), 1);
+  const provinceRow = defaultPage.items[0].rowNo;
+  const provinceEntry = dict.provinces.find(([id]) => {
+    let row = 0;
+    return JSON.parse(fs.readFileSync(path.join(data, 'province_rows', `${id}.json`), 'utf8'))
+      .some(delta => (row += delta) === provinceRow);
+  });
+  if (provinceEntry) {
+    const provinceResult = await provider.search(new URLSearchParams({ province: provinceEntry[1] }), 1);
+    assert(provinceResult.items.some(p => p.rowNo === provinceRow));
+    for (const person of provinceResult.items) assert(expected[0].has(person.pid));
+  }
+  // URL defaults, explicit all-years and multi-select values must round-trip
+  // through the real UI serialization and hydration helpers.
+  const controls = {
+    qInput: { value: ' 张永辉 ' }, schoolInput: { value: ' 南京理工大学 ' },
+    personProvinceValue: { value: '江苏' }, personLanguageSelect: { value: 'Python' },
+    scopeSelect: {}, editionSelect: {}, languageSelect: {}, groupSelect: {},
+    competitionSchool: {}, competitionKeyword: {}, schoolRankInput: {},
+  };
+  Object.assign(context, controls);
+  context.testOptions = { editions: Array.from({ length: 17 }, (_, i) => ({ value: i + 1 })) };
+  vm.runInContext(`
+    let personEditions = [...DEFAULT_PERSON_EDITIONS];
+    const competitionOptions = testOptions;
+    const state = {personPage: 3};
+    ${source.slice(source.indexOf('function pageKey('), source.indexOf('function totalFromPager('))}
+    ${source.slice(source.indexOf('function parsePage('), source.indexOf('function hasSearchInputKey('))}
+    ${source.slice(source.indexOf('function availablePersonEditions('), source.indexOf('function syncPersonEditionButton('))}
+    ${source.slice(source.indexOf('function personSearchParams('), source.indexOf('async function runSearch('))}
+    globalThis.serialized = personSearchParams();
+    globalThis.readEditions = parsePersonEditions;
+    globalThis.routeState = state;
+    globalThis.setEditions = value => { personEditions = value; };
+  `, context);
+  assert.equal(context.serialized.get('editions'), '15,16,17');
+  assert.equal(context.serialized.get('language'), 'Python');
+  assert.equal(context.serialized.get('page'), '3');
+  assert.equal(context.serialized.get('q'), '张永辉');
+  assert.equal(context.readEditions(new URLSearchParams('editions=all')), null);
+  assert.deepEqual(Array.from(context.readEditions(new URLSearchParams())), [15, 16, 17]);
+  assert.deepEqual(Array.from(context.readEditions(new URLSearchParams('editions=17,15,17,invalid'))), [15, 17]);
+  context.window = { location: { pathname: '/', search: '?mode=person&editions=1,3&language=Java&page=2' } };
+  context.history = { state: {} };
+  context.selectPersonProvince = value => { controls.personProvinceValue.value = value; };
+  context.syncPersonEditionButton = () => {};
+  context.syncProvinceControl = () => {};
+  context.syncSubjectControls = () => {};
+  context.navigate = mode => { context.hydratedMode = mode; };
+  vm.runInContext(`
+    let detailReturnTarget;
+    ${source.slice(source.indexOf('function hydrateFromUrl('), source.indexOf('form.addEventListener("submit"'))}
+    hydrateFromUrl();
+    globalThis.restored = personSearchParams();
+  `, context);
+  assert.equal(context.hydratedMode, 'person');
+  assert.equal(context.restored.get('editions'), '1,3');
+  assert.equal(context.restored.get('language'), 'Java');
+  assert.equal(context.restored.get('page'), '2');
+  context.window.location.search = '?mode=person';
+  vm.runInContext('hydrateFromUrl(); globalThis.restoredDefault = personSearchParams();', context);
+  assert.equal(context.restoredDefault.get('editions'), '15,16,17');
+  assert.equal(context.restoredDefault.has('language'), false);
+  console.log('PASS: URL defaults, multi-select restoration, language, province and pagination state.');
+  // Filtered search must not overwrite lifetime data in the shared person cache.
+  assert.equal((await provider.contestant(person.id)).contestant.total, detail.contestant.total);
   console.log('PASS: home, Chinese search, pinyin, person detail, provincial and national lists.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

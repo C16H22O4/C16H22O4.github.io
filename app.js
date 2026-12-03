@@ -10,9 +10,10 @@ const state = {
 };
 
 const PAGE_SIZE = 50;
+const DEFAULT_PERSON_EDITIONS = [15, 16, 17];
 const QUERY_RATE_WINDOW_MS = 1000;
 const QUERY_RATE_MAX_REQUESTS = 10;
-const STATIC_DATA_VERSION = "20261203-official-pdf-schools";
+const STATIC_DATA_VERSION = "20261203-person-edition-language";
 const STATIC_LOAD_CONCURRENCY = 8;
 const THEME_STORAGE_KEY = "lanqiao-theme";
 const DEFAULT_THEME = "light";
@@ -60,6 +61,11 @@ const schoolInput = document.querySelector("#school-input");
 const personProvinceSearch = document.querySelector("#person-province-search");
 const personProvinceValue = document.querySelector("#person-province-value");
 const personProvinceMenu = document.querySelector("#person-province-menu");
+const personEditionButton = document.querySelector("#person-edition-button");
+const personEditionMenu = document.querySelector("#person-edition-menu");
+const personEditionOptions = document.querySelector("#person-edition-options");
+const personLanguageSelect = document.querySelector("#person-language-select");
+const personFilterHelp = document.querySelector("#person-filter-help");
 const resultsBody = document.querySelector("#results-body");
 const emptyState = document.querySelector("#empty-state");
 const personTableWrap = document.querySelector("#person-table-wrap");
@@ -137,6 +143,7 @@ let recentQueryTimes = [];
 let provinceOptions = [];
 let competitionOptions = { languages: [], groups: [], subjectsByEdition: {} };
 let dataProvider = null;
+let personEditions = [...DEFAULT_PERSON_EDITIONS];
 let provinceMenuFrame = 0;
 let detailReturnTarget = null;
 const lastSearchInputKeys = { person: "", competition: "", school: "" };
@@ -246,7 +253,7 @@ function hasSearchInputKey(mode) {
 
 function currentSearchInputKey(mode) {
   if (mode === "person") {
-    return `${qInput.value.trim()}\u0000${schoolInput.value.trim()}\u0000${personProvinceValue.value}`;
+    return `${qInput.value.trim()}\u0000${schoolInput.value.trim()}\u0000${personProvinceValue.value}\u0000${personEditions.join(",")}\u0000${personLanguageSelect.value}`;
   }
   if (mode === "competition") {
     return `${competitionSchool.value.trim()}\u0000${competitionKeyword.value.trim()}`;
@@ -490,6 +497,14 @@ function normalizeClientText(value) {
     .trim()
     .toLocaleLowerCase("zh-CN")
     .replace(/\s+/g, "");
+}
+
+function parsePersonEditions(params) {
+  if (!params.has("editions")) return [...DEFAULT_PERSON_EDITIONS];
+  if (params.get("editions") === "all") return null;
+  return [...new Set((params.get("editions") || "").split(",")
+    .filter((value) => /^\d+$/.test(value))
+    .map(Number).filter((value) => value > 0))].sort((a, b) => a - b);
 }
 
 function compareMedalDesc(a, b) {
@@ -804,6 +819,7 @@ class StaticDataProviderV2 {
     this.provinceIdByName = new Map();
     this.regionById = new Map();
     this.dictionariesPromise = null;
+    this.personScopes = new Map();
   }
 
   async load(path) {
@@ -1208,7 +1224,80 @@ class StaticDataProviderV2 {
     return this.decodeDeltas(payload);
   }
 
+  async personScope(editions, language) {
+    const key = `${editions === null ? "all" : editions.join(",")}:${language}`;
+    if (!this.personScopes.has(key)) {
+      const promise = (async () => {
+        const index = await this.load("/data/person_filters/index.json");
+        const selected = editions === null ? null : new Set(editions);
+        const shards = index.shards.filter((shard) =>
+          (!selected || selected.has(shard.edition)) && (!language || shard.language === language));
+        const summaries = new Map();
+        const payloads = await mapWithConcurrency(shards, STATIC_LOAD_CONCURRENCY,
+          (shard) => this.load(`/data/person_filters/${shard.file}`));
+        for (const payload of payloads) {
+          for (const raw of payload) {
+            let summary = summaries.get(raw[0]);
+            if (!summary) {
+              summary = [raw[0], 0, 0, 0, 0, 0, 0, 0, 0];
+              summaries.set(raw[0], summary);
+            }
+            for (let column = 1; column <= 6; column += 1) {
+              summary[column] += raw[column];
+              summary[7] += raw[column];
+            }
+            summary[8] |= raw[7];
+          }
+        }
+        const rows = [...summaries.keys()].sort((a, b) => {
+          const left = summaries.get(a);
+          const right = summaries.get(b);
+          for (let column = 1; column <= 7; column += 1) {
+            if (left[column] !== right[column]) return right[column] - left[column];
+          }
+          return a - b;
+        });
+        return { summaries, rows };
+      })();
+      this.personScopes.set(key, promise);
+      promise.catch(() => this.personScopes.delete(key));
+      if (this.personScopes.size > 4) this.personScopes.delete(this.personScopes.keys().next().value);
+    }
+    return this.personScopes.get(key);
+  }
+
+  async scopedPersonSearch(params, editions, language) {
+    await this.dictionaries();
+    const scope = await this.personScope(editions, language);
+    const q = normalizeClientText(params.get("q"));
+    const school = normalizeClientText(params.get("school"));
+    const province = params.get("province") || "";
+    let allowed = q || school ? new Set(await this.rowsForSearch(q, school)) : null;
+    if (province) {
+      const provinceRows = await this.provinceRows(province);
+      allowed = new Set(allowed ? provinceRows.filter((row) => allowed.has(row)) : provinceRows);
+    }
+    const rows = allowed ? scope.rows.filter((row) => allowed.has(row)) : scope.rows;
+    const limit = Number(params.get("limit") || PAGE_SIZE);
+    const offset = Number(params.get("offset") || 0);
+    const people = await this.loadRows(paginateItems(rows, limit, offset));
+    const items = people.map((person) => {
+      const summary = scope.summaries.get(person.rowNo);
+      return {
+        ...person,
+        nationalFirst: summary[1], nationalSecond: summary[2], nationalThird: summary[3],
+        provincialFirst: summary[4], provincialSecond: summary[5], provincialThird: summary[6],
+        total: summary[7], hasProvincialChampion: Boolean(summary[8] & 1),
+        hasNationalChampion: Boolean(summary[8] & 2),
+      };
+    });
+    return { total: rows.length, items, limit, offset };
+  }
+
   async search(params, page) {
+    const editions = parsePersonEditions(params);
+    const language = params.get("language") || "";
+    if (editions !== null || language) return this.scopedPersonSearch(params, editions, language);
     const limit = Number(params.get("limit") || PAGE_SIZE);
     const offset = Number(params.get("offset") || 0);
     const q = normalizeClientText(params.get("q"));
@@ -1420,6 +1509,7 @@ function updateNav(mode) {
 
 function urlForMode(mode) {
   if (mode === "home") return "/";
+  if (mode === "person") return `/?${personSearchParams().toString()}`;
   return `/?mode=${encodeURIComponent(mode)}`;
 }
 
@@ -1486,6 +1576,8 @@ async function loadCompetitionOptions() {
   competitionOptions = options || { languages: [], groups: [], subjectsByEdition: {} };
   fillSelect(scopeSelect, "省赛 / 国赛", options.scopes || [], true);
   fillSelect(editionSelect, "全部届次", options.editions || [], true);
+  fillSelect(personLanguageSelect, "全部语言", options.languages || []);
+  renderPersonEditionOptions();
   syncSubjectControls();
   provinceOptions = options.provinces || [];
   syncProvinceControl();
@@ -1498,6 +1590,50 @@ function fillSelect(select, emptyLabel, values, objectValues = false) {
     const label = objectValues ? item.label : item;
     select.insertAdjacentHTML("beforeend", `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`);
   }
+}
+
+function availablePersonEditions() {
+  return (competitionOptions.editions?.length ? competitionOptions.editions :
+    [...DEFAULT_PERSON_EDITIONS].reverse().map((value) => ({ value, label: `第 ${value} 届` })))
+    .map((item) => Number(item.value));
+}
+
+function syncPersonEditionButton() {
+  const all = availablePersonEditions();
+  const label = personEditions.length === all.length ? "全部届数" : personEditions.length ?
+    `届数：第 ${personEditions.join("、")} 届` : "选择比赛届数";
+  personEditionButton.querySelector("span").textContent = label;
+  personEditionButton.title = label;
+  personEditionButton.setAttribute("aria-invalid", String(!personEditions.length));
+  for (const input of personEditionOptions.querySelectorAll("input")) {
+    input.checked = personEditions.includes(Number(input.value));
+  }
+  personFilterHelp.textContent = personEditions.length ? "奖项统计与排序按所选届数、语言计算。" : "请至少选择一届比赛。";
+  personFilterHelp.classList.toggle("is-invalid", !personEditions.length);
+}
+
+function renderPersonEditionOptions() {
+  personEditionOptions.innerHTML = availablePersonEditions().map((edition) =>
+    `<label><input type="checkbox" value="${edition}" ${personEditions.includes(edition) ? "checked" : ""}><span>第 ${edition} 届</span></label>`).join("");
+  syncPersonEditionButton();
+}
+
+function closePersonEditionMenu() {
+  personEditionMenu.hidden = true;
+  personEditionButton.setAttribute("aria-expanded", "false");
+}
+
+function positionPersonEditionMenu() {
+  if (personEditionMenu.hidden) return;
+  const rect = personEditionButton.getBoundingClientRect();
+  const width = Math.min(380, Math.max(rect.width, 290), window.innerWidth - 24);
+  const height = Math.min(390, window.innerHeight - 24);
+  const below = window.innerHeight - rect.bottom - 12;
+  const top = below < height && rect.top > below ? Math.max(12, rect.top - height - 6) : rect.bottom + 6;
+  personEditionMenu.style.width = `${width}px`;
+  personEditionMenu.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - width - 12))}px`;
+  personEditionMenu.style.top = `${top}px`;
+  personEditionMenu.style.maxHeight = `${Math.min(height, window.innerHeight - top - 12)}px`;
 }
 
 function syncSubjectControls() {
@@ -1603,11 +1739,12 @@ function positionComboMenu(input, menu) {
 }
 
 function scheduleProvinceMenuPosition() {
-  if ((provinceMenu.hidden && personProvinceMenu.hidden) || provinceMenuFrame) return;
+  if ((provinceMenu.hidden && personProvinceMenu.hidden && personEditionMenu.hidden) || provinceMenuFrame) return;
   provinceMenuFrame = window.requestAnimationFrame(() => {
     provinceMenuFrame = 0;
     positionProvinceMenu();
     positionPersonProvinceMenu();
+    positionPersonEditionMenu();
   });
 }
 
@@ -1688,6 +1825,7 @@ function syncProvinceControl() {
 
 function navigate(mode, push = true) {
   state.mode = mode;
+  closePersonEditionMenu();
   updateNav(mode);
   hideOtherSearchPagination(mode);
   if (mode === "home") {
@@ -1714,20 +1852,37 @@ function navigate(mode, push = true) {
   }
 }
 
+function personSearchParams(page = currentPage("person")) {
+  const params = new URLSearchParams();
+  params.set("mode", "person");
+  if (qInput.value.trim()) params.set("q", qInput.value.trim());
+  if (schoolInput.value.trim()) params.set("school", schoolInput.value.trim());
+  if (personProvinceValue.value) params.set("province", personProvinceValue.value);
+  params.set("editions", personEditions.length === availablePersonEditions().length ? "all" : personEditions.join(","));
+  if (personLanguageSelect.value) params.set("language", personLanguageSelect.value);
+  addPageToUrl(params, page);
+  return params;
+}
+
 async function runSearch(push = true) {
   state.mode = "person";
   state.q = qInput.value.trim();
   state.school = schoolInput.value.trim();
   syncSearchInputKey("person");
   const page = currentPage("person");
-  const params = new URLSearchParams();
-  params.set("mode", "person");
-  if (state.q) params.set("q", state.q);
-  if (state.school) params.set("school", state.school);
-  if (personProvinceValue.value) params.set("province", personProvinceValue.value);
-  addPageToUrl(params, page);
+  const params = personSearchParams(page);
+  if (!personEditions.length) {
+    activeSearchRequestKeys.person = "";
+    lastCompletedSearchRequestKeys.person = "";
+    resultsBody.innerHTML = "";
+    setEmpty(personTableWrap, emptyState, "请至少选择一届比赛");
+    hidePagination("person");
+    pushSearchUrl("person", params, push);
+    return;
+  }
   const requestKey = searchRequestKey("person", params, page);
-  if (isRepeatedSearchRequest("person", requestKey)) {
+  if (activeSearchRequestKeys.person === requestKey ||
+      (!activeSearchRequestKeys.person && lastCompletedSearchRequestKeys.person === requestKey)) {
     restoreCachedPagination("person");
     return;
   }
@@ -1743,12 +1898,14 @@ async function runSearch(push = true) {
   let completed = false;
   try {
     const payload = await dataProvider.search(apiParams(params, page), page);
+    if (activeSearchRequestKeys.person !== requestKey || state.mode !== "person") return;
     if (!ensurePageInRange("person", payload.total, runSearch)) return;
     renderResults(payload.items || [], (page - 1) * PAGE_SIZE);
     updatePagination("person", payload.total);
     pushSearchUrl("person", params, push);
     completed = true;
   } catch (error) {
+    if (activeSearchRequestKeys.person !== requestKey || state.mode !== "person") return;
     setEmpty(personTableWrap, emptyState, error.status === 429 ? "请求太频繁，请稍后再试" : "查询失败");
     hidePagination("person");
   } finally {
@@ -2040,6 +2197,10 @@ function hydrateFromUrl() {
   qInput.value = params.get("q") || "";
   schoolInput.value = params.get("school") || "";
   selectPersonProvince(mode === "person" ? params.get("province") || "" : "");
+  personEditions = (parsePersonEditions(mode === "person" ? params : new URLSearchParams()) || availablePersonEditions())
+    .filter((edition) => availablePersonEditions().includes(edition));
+  personLanguageSelect.value = mode === "person" ? params.get("language") || "" : "";
+  syncPersonEditionButton();
   scopeSelect.value = params.get("scope") || "";
   syncProvinceControl();
   if (scopeSelect.value === "provincial") {
@@ -2057,6 +2218,7 @@ function hydrateFromUrl() {
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
+  closePersonEditionMenu();
   if (state.mode === "competition") {
     resetPage("competition");
     runCompetitionSearch();
@@ -2095,6 +2257,50 @@ homeLink.addEventListener("click", (event) => {
 themeToggle?.addEventListener("click", () => {
   const currentTheme = normalizeTheme(document.documentElement.dataset.theme);
   setTheme(currentTheme === "dark" ? "light" : "dark", true);
+});
+personEditionButton.addEventListener("click", () => {
+  personEditionMenu.hidden = !personEditionMenu.hidden;
+  personEditionButton.setAttribute("aria-expanded", String(!personEditionMenu.hidden));
+  positionPersonEditionMenu();
+});
+personEditionOptions.addEventListener("change", () => {
+  personEditions = [...personEditionOptions.querySelectorAll("input:checked")].map((input) => Number(input.value)).sort((a, b) => a - b);
+  resetPage("person");
+  syncPersonEditionButton();
+});
+personEditionMenu.addEventListener("click", (event) => {
+  const action = event.target.closest("[data-editions]")?.dataset.editions;
+  if (!action) return;
+  if (action === "apply") {
+    closePersonEditionMenu();
+    resetPage("person");
+    runSearch();
+    personEditionButton.focus();
+    return;
+  }
+  personEditions = action === "all" ? availablePersonEditions().sort((a, b) => a - b) :
+    action === "recent" ? DEFAULT_PERSON_EDITIONS.filter((edition) => availablePersonEditions().includes(edition)) : [];
+  resetPage("person");
+  syncPersonEditionButton();
+});
+personEditionMenu.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    closePersonEditionMenu();
+    personEditionButton.focus();
+  }
+});
+personLanguageSelect.addEventListener("change", () => {
+  resetPage("person");
+  runSearch();
+});
+document.addEventListener("click", (event) => {
+  if (!event.target.closest("#person-edition-filter")) closePersonEditionMenu();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !personEditionMenu.hidden) {
+    closePersonEditionMenu();
+    personEditionButton.focus();
+  }
 });
 personProvinceSearch.addEventListener("input", () => {
   personProvinceValue.value = "";
@@ -2216,6 +2422,8 @@ async function init() {
     fillSelect(editionSelect, "全部届次", [], true);
     fillSelect(languageSelect, "全部语言", []);
     fillSelect(groupSelect, "全部组别", []);
+    fillSelect(personLanguageSelect, "全部语言", []);
+    renderPersonEditionOptions();
     selectPersonProvince("");
     syncProvinceControl();
   } finally {

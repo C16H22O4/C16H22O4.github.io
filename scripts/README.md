@@ -18,4 +18,6 @@ node scripts/check_frontend.cjs "../tmp/data-next"
 
 核验通过后，保留旧 `data/` 目录的备份，再用新数据目录替换它。发布新数据时同步修改 `app.js` 中的 `STATIC_DATA_VERSION` 和 `index.html`、`404.html` 的脚本版本，防止浏览器混用旧缓存。
 
+重建流程同时生成 `data/person_filters/`，按届数、语言保存选手奖项摘要，以支持选手页多届筛选、重新计数和排序。只更新这套摘要时，可以执行 `python scripts/build_person_filters.py data`，随后执行 `node scripts/check_frontend.cjs`，与完整选手明细逐条对照验证。
+
 `validate_data.py` 会逐条比对 PDF 获奖记录与比赛分片，验证选手明细、奖项汇总、学校排行、学校与省份索引，并核验已知的母校与独立学院样本。`check_frontend.cjs` 直接运行 `app.js` 中的真实数据提供器，检查中文和拼音查询、个人与学校详情、分页、省赛和第十七届国赛。
