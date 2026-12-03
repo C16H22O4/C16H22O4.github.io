@@ -18,7 +18,7 @@
         document.documentElement.dataset.theme = theme;
       })();
     </script>
-    <link rel="stylesheet" href="/styles.css?v=20261203-person-edition-language">
+    <link rel="stylesheet" href="/styles.css?v=20261203-home-search">
   </head>
   <body>
     <header class="site-header">
@@ -43,82 +43,93 @@
       </section>
 
       <section id="home-view" class="home-view" hidden>
-        <div class="notice-stack">
-          <p class="data-notice is-info">使用说明：首次加载会比较慢。</p>
-          <p class="data-notice">数据说明：目前缺少第十六届国赛的数据。</p>
-        </div>
-        <div class="hero-panel">
-          <div class="hero-copy">
-            <p class="eyebrow">Lanqiao Cup Award Explorer</p>
-            <h1>蓝桥杯软件赛获奖数据查询与排行</h1>
-            <p class="hero-text">面向蓝桥杯软件赛选手、学校和比赛名单的结构化查询工具，支持按姓名拼音首字母检索、比赛组别筛选和学校奖项汇总排行。</p>
-            <div class="hero-actions">
-              <button class="ghost-button" data-jump="competition" type="button">查比赛名单</button>
-              <button class="ghost-button dark" data-jump="person" type="button">查选手成绩</button>
-            </div>
+        <section class="promo-carousel" id="home-promo" aria-roledescription="轮播" aria-label="推荐内容">
+          <div class="promo-track" id="promo-track" tabindex="0" aria-label="左右滑动查看推荐">
+            <article class="promo-slide" aria-roledescription="幻灯片" aria-label="B 站备赛频道">
+              <div class="promo-symbol" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="m21 10 8 9m15-9-8 9M12 21h40a5 5 0 0 1 5 5v25a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5V26a5 5 0 0 1 5-5Z"/><path d="m19 33 8 3m18-3-8 3M26 45q6 5 12 0"/></svg></div>
+              <div class="promo-copy">
+                <span class="promo-kicker">BILIBILI · 备赛推荐</span>
+                <h2>查完成绩，下一站去刷题。</h2>
+                <p>关注 yeVegetable · 真题复盘 / 赛前冲刺 / 直播讲题</p>
+              </div>
+              <a class="promo-link" href="https://space.bilibili.com/182121317" target="_blank" rel="noopener noreferrer">去 B 站看看 <span aria-hidden="true">↗</span></a>
+              <span class="promo-decoration" aria-hidden="true">&lt;/&gt;</span>
+            </article>
           </div>
-          <div class="contact-panel">
-            <div>
-              <span>开发者</span>
-              <strong>下方群聊的群主</strong>
-            </div>
-            <div>
-              <span>交流 QQ 群</span>
-              <strong>1092799675</strong>
-            </div>
-          </div>
-        </div>
-
-        <section class="bilibili-promo" aria-label="B 站蓝桥杯视频推荐">
-          <div class="bili-copy">
-            <p class="eyebrow">Bilibili 蓝桥杯备赛频道</p>
-            <h2>去 B 站关注 yeVegetable，看更鲜活的蓝桥杯讲解</h2>
-            <p>真题复盘、赛前冲刺、省赛解析、直播讲题都在更新。查完榜单不知道下一套题刷什么，可以顺手去看看视频版思路。</p>
-            <div class="bili-actions">
-              <a class="bili-button" href="https://space.bilibili.com/182121317" target="_blank" rel="noopener noreferrer">前往 B 站主页</a>
-              <span>UID 182121317</span>
-            </div>
-          </div>
-          <div class="bili-stats" aria-label="账号数据">
-            <div>
-              <strong><span>7,800</span></strong>
-              <span>粉丝</span>
-            </div>
-            <div>
-              <strong><span>54 万</span><span class="metric-plus">+</span></strong>
-              <span>播放</span>
-            </div>
-            <div>
-              <strong><span>55</span></strong>
-              <span>投稿</span>
-            </div>
-          </div>
-          <div class="bili-topics">
-            <span>省赛真题</span>
-            <span>C++ / Java / Python</span>
-            <span>冲刺讲解</span>
-            <span>直播回放</span>
+          <div class="promo-navigation" id="promo-navigation" hidden>
+            <button type="button" id="promo-prev" aria-label="上一条推荐">←</button>
+            <div class="promo-dots" id="promo-dots" aria-label="推荐分页"></div>
+            <button type="button" id="promo-next" aria-label="下一条推荐">→</button>
+            <button type="button" id="promo-pause" aria-label="暂停轮播" aria-pressed="false">Ⅱ</button>
           </div>
         </section>
 
-        <div class="stat-grid" id="home-stats"></div>
-
-        <div class="home-rank-grid">
-          <section class="rank-card">
-            <div class="rank-head">
-              <h2>选手排行</h2>
-              <button class="text-button" data-jump="person" type="button">全部选手</button>
-            </div>
-            <ol class="rank-list" id="home-contestants"></ol>
-          </section>
-          <section class="rank-card">
-            <div class="rank-head">
-              <h2>学校排行</h2>
-              <button class="text-button" data-jump="school" type="button">全部学校</button>
-            </div>
-            <ol class="rank-list" id="home-schools"></ol>
-          </section>
+        <div class="home-intro">
+          <p class="home-eyebrow"><span></span> LANQIAO CUP AWARD EXPLORER</p>
+          <h1>查成绩，<span class="home-title-detail">找到你的竞赛足迹<span class="home-heading-dot">。</span></span></h1>
+          <p>查选手、找学校、看比赛。一站找到你关心的蓝桥杯成绩。</p>
         </div>
+
+        <div class="home-query-grid">
+          <form class="home-query-card" id="home-person-form" action="/" method="get">
+            <input type="hidden" name="mode" value="person">
+            <div class="home-card-heading">
+              <span class="home-card-icon home-person-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span>
+              <div><h2><label for="home-person-input">找一位选手</label></h2><p>看看每一次参赛留下的成绩</p></div>
+              <span class="home-card-number" aria-hidden="true">01</span>
+            </div>
+            <div class="home-search-field">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+              <input id="home-person-input" name="q" type="search" placeholder="输入姓名 / 拼音 / 首字母" autocomplete="off">
+              <button type="submit" aria-label="搜索选手"><span aria-hidden="true">→</span></button>
+            </div>
+            <p class="home-card-hint">默认第 15、16、17 届 · 全部语言</p>
+          </form>
+
+          <form class="home-query-card" id="home-school-form" action="/" method="get">
+            <input type="hidden" name="mode" value="school">
+            <div class="home-card-heading">
+              <span class="home-card-icon home-school-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 9 9-5 9 5-9 5-9-5Zm4 3v6q5 4 10 0v-6m4-3v8"/></svg></span>
+              <div><h2><label for="home-school-input">找一所学校</label></h2><p>发现学校的获奖记录与排行</p></div>
+              <span class="home-card-number" aria-hidden="true">02</span>
+            </div>
+            <div class="home-search-field">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+              <input id="home-school-input" name="q" type="search" placeholder="输入学校名称" autocomplete="off">
+              <button type="submit" aria-label="搜索学校"><span aria-hidden="true">→</span></button>
+            </div>
+            <p class="home-card-hint">支持校名关键词 · 查看历届获奖汇总</p>
+          </form>
+
+          <form class="home-query-card home-competition-card" id="home-competition-form" action="/" method="get">
+            <input type="hidden" name="mode" value="competition">
+            <div class="home-card-heading">
+              <span class="home-card-icon home-competition-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 3h8v6a4 4 0 0 1-8 0V3Zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v5m-4 3h8m-6-3h4"/></svg></span>
+              <div><h2>查一场比赛</h2><p>选择届数和科目，直达获奖名单</p></div>
+              <span class="home-card-number" aria-hidden="true">03</span>
+            </div>
+            <div class="home-competition-fields">
+              <select id="home-scope" name="scope" aria-label="首页比赛赛段"><option value="national">全国总决赛</option><option value="provincial">省赛</option></select>
+              <select id="home-province" name="province" aria-label="首页比赛省份" hidden disabled><option value="">选择省份</option></select>
+              <details class="home-competition-picker" id="home-competition-picker">
+                <summary><span id="home-competition-summary">第 17 届 · 全部语言 · 全部组别</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
+                <div class="home-competition-menu">
+                  <div class="home-picker-heading"><strong>选择比赛条件</strong><span>可多选</span></div>
+                  <fieldset><legend>比赛届数</legend><div class="home-edition-shortcuts"><button type="button" data-home-editions="recent">第 15–17 届</button><button type="button" data-home-editions="all">全选</button></div><div class="home-choice-grid home-edition-choices" id="home-edition-choices"></div></fieldset>
+                  <fieldset><legend>比赛语言</legend><div class="home-choice-grid" id="home-language-choices"></div></fieldset>
+                  <fieldset><legend>比赛组别</legend><div class="home-choice-grid" id="home-group-choices"></div></fieldset>
+                  <div class="home-picker-footer"><span id="home-competition-hint" aria-live="polite">至少选择一届比赛</span><button type="button" id="home-competition-done">确定</button></div>
+                </div>
+              </details>
+              <button class="home-competition-submit" type="submit">查询名单 <span aria-hidden="true">→</span></button>
+            </div>
+          </form>
+        </div>
+
+        <footer class="home-footer">
+          <p id="home-data-summary">蓝桥杯软件赛 · 历届获奖数据</p>
+          <div><span class="home-data-note">第十六届国赛数据暂缺</span><span class="home-community">交流 QQ 群 <strong>1092799675</strong></span></div>
+        </footer>
       </section>
 
       <section id="search-view" hidden>
@@ -358,6 +369,6 @@
         </div>
       </section>
     </main>
-    <script src="/app.js?v=20261203-person-edition-language"></script>
+    <script src="/app.js?v=20261203-home-search"></script>
   </body>
 </html>

@@ -70,6 +70,28 @@ vm.runInContext(`
   assert(national.items.length === 50 && national.items[0].rank === 1);
   const missing = await provider.competition(new URLSearchParams({ scope: 'national', edition: '16' }), 1);
   assert.equal(missing.total, 0);
+  const competitionParams = new URLSearchParams({
+    scope: 'national', edition: '15,17,17', language: 'C/C++,Python', group: '大学A组,大学B组',
+  });
+  const multiCompetition = await provider.competition(competitionParams, 1);
+  const competitionIndex = JSON.parse(fs.readFileSync(path.join(data, 'competitions/index.json'), 'utf8'));
+  const allowedSubjects = new Set([1, 2, 19, 20]);
+  const expectedCompetitions = Object.entries(competitionIndex).filter(([key]) => {
+    const [scope, , edition, subject] = key.split('_');
+    return scope === 'N' && ['15', '17'].includes(edition) && allowedSubjects.has(Number(subject));
+  }).reduce((total, [, count]) => total + count, 0);
+  assert.equal(multiCompetition.total, expectedCompetitions);
+  assert(multiCompetition.items.every(item => [15, 17].includes(item.edition) &&
+    ['C/C++', 'Python'].includes(item.language) && ['大学A组', '大学B组'].includes(item.group)));
+  const homePerson = vm.runInContext('homeQueryParams("person", {q:" 张三 & 李四 "})', context);
+  assert.equal(homePerson.get('mode'), 'person');
+  assert.equal(homePerson.get('q'), '张三 & 李四');
+  const homeSchool = vm.runInContext('homeQueryParams("school", {q:"南京理工大学"})', context);
+  assert.equal(homeSchool.get('q'), '南京理工大学');
+  const homeCompetition = vm.runInContext('homeQueryParams("competition", {scope:"national", edition:[15,17], language:["C/C++","Python"], group:["大学B组"]})', context);
+  assert.equal(homeCompetition.get('edition'), '15,17');
+  assert.equal(homeCompetition.get('language'), 'C/C++,Python');
+  console.log('PASS: home search routes and combined competition editions, languages and groups.');
   // Build expectations independently from raw award records, without using
   // the generated edition/language summaries.
   const dict = JSON.parse(fs.readFileSync(path.join(data, 'dict.json'), 'utf8'));
@@ -159,7 +181,7 @@ vm.runInContext(`
     competitionSchool: {}, competitionKeyword: {}, schoolRankInput: {},
   };
   Object.assign(context, controls);
-  context.testOptions = { editions: Array.from({ length: 17 }, (_, i) => ({ value: i + 1 })) };
+  context.testOptions = { editions: Array.from({ length: 17 }, (_, i) => ({ value: i + 1 })), languages: ['C/C++', 'Java', 'Python'], groups: ['大学A组','大学B组'] };
   vm.runInContext(`
     let personEditions = [...DEFAULT_PERSON_EDITIONS];
     const competitionOptions = testOptions;
@@ -186,10 +208,13 @@ vm.runInContext(`
   context.syncPersonEditionButton = () => {};
   context.syncProvinceControl = () => {};
   context.syncSubjectControls = () => {};
+  // Select DOM behavior is verified in the live browser; this harness checks
+  // route parsing and values independently of a rendering engine.
+  context.setCompetitionSelection = (select, value) => { select.value = value || ''; };
   context.navigate = mode => { context.hydratedMode = mode; };
   vm.runInContext(`
     let detailReturnTarget;
-    ${source.slice(source.indexOf('function hydrateFromUrl('), source.indexOf('form.addEventListener("submit"'))}
+    ${source.slice(source.indexOf('function hydrateFromUrl('), source.indexOf('homePersonForm.addEventListener('))}
     hydrateFromUrl();
     globalThis.restored = personSearchParams();
   `, context);

@@ -13,7 +13,7 @@ const PAGE_SIZE = 50;
 const DEFAULT_PERSON_EDITIONS = [15, 16, 17];
 const QUERY_RATE_WINDOW_MS = 1000;
 const QUERY_RATE_MAX_REQUESTS = 10;
-const STATIC_DATA_VERSION = "20261203-person-edition-language";
+const STATIC_DATA_VERSION = "20261203-home-search";
 const STATIC_LOAD_CONCURRENCY = 8;
 const THEME_STORAGE_KEY = "lanqiao-theme";
 const DEFAULT_THEME = "light";
@@ -94,9 +94,13 @@ const schoolDetailEmpty = document.querySelector("#school-detail-empty");
 const schoolDetailName = document.querySelector("#school-detail-name");
 const schoolDetailMeta = document.querySelector("#school-detail-meta");
 const schoolDetailStats = document.querySelector("#school-detail-stats");
-const homeStats = document.querySelector("#home-stats");
-const homeContestants = document.querySelector("#home-contestants");
-const homeSchools = document.querySelector("#home-schools");
+const homeDataSummary = document.querySelector("#home-data-summary");
+const homePersonForm = document.querySelector("#home-person-form");
+const homeSchoolForm = document.querySelector("#home-school-form");
+const homeCompetitionForm = document.querySelector("#home-competition-form");
+const homeScope = document.querySelector("#home-scope");
+const homeProvince = document.querySelector("#home-province");
+const homeCompetitionPicker = document.querySelector("#home-competition-picker");
 const backButton = document.querySelector("#back-button");
 const schoolBackButton = document.querySelector("#school-back-button");
 const homeLink = document.querySelector("[data-home]");
@@ -505,6 +509,19 @@ function parsePersonEditions(params) {
   return [...new Set((params.get("editions") || "").split(",")
     .filter((value) => /^\d+$/.test(value))
     .map(Number).filter((value) => value > 0))].sort((a, b) => a - b);
+}
+
+function filterValues(value) {
+  return [...new Set(String(value || "").split(",").map((item) => item.trim()).filter(Boolean))];
+}
+
+function homeQueryParams(mode, values = {}) {
+  const params = new URLSearchParams({ mode });
+  for (const [key, value] of Object.entries(values)) {
+    const text = Array.isArray(value) ? value.join(",") : String(value ?? "").trim();
+    if (text) params.set(key, text);
+  }
+  return params;
 }
 
 function compareMedalDesc(a, b) {
@@ -1341,27 +1358,31 @@ class StaticDataProviderV2 {
     await this.dictionaries();
     const provinceId = scope === "provincial" ? await this.provinceId(province) : 0;
     const index = await this.load("/data/competitions/index.json");
+    const languages = filterValues(language);
+    const groups = filterValues(group);
     const subjects = [...this.subjectById.values()].filter((subject) => {
-      if (language && subject.language !== language) return false;
-      if (group && subject.group_name !== group) return false;
+      if (languages.length && !languages.includes(subject.language)) return false;
+      if (groups.length && !groups.includes(subject.group_name)) return false;
       return true;
     });
-    const editions = edition ? [edition] : (options.editions || []).map((item) => String(item.value));
+    const editions = edition ? filterValues(edition) : (options.editions || []).map((item) => String(item.value));
     const items = [];
-    for (const ed of editions) {
-      for (const subject of subjects) {
-        const key = `${scope === "provincial" ? "P" : "N"}_${provinceId}_${ed}_${subject.subject_id}`;
-        if (!index[key]) continue;
-        const payload = await this.load(`/data/competitions/${key}.json`);
-        for (const row of Array.isArray(payload) ? payload : payload.items || []) {
-          items.push({
-            edition: Number(ed),
-            scopeCode: scope === "provincial" ? 1 : 2,
-            provinceId,
-            subject,
-            row,
-          });
-        }
+    const combinations = editions.flatMap((ed) => subjects.map((subject) => ({
+      ed, subject, key: `${scope === "provincial" ? "P" : "N"}_${provinceId}_${ed}_${subject.subject_id}`,
+    }))).filter(({ key }) => index[key]);
+    const payloads = await mapWithConcurrency(combinations, STATIC_LOAD_CONCURRENCY,
+      ({ key }) => this.load(`/data/competitions/${key}.json`));
+    for (let i = 0; i < combinations.length; i += 1) {
+      const { ed, subject } = combinations[i];
+      const payload = payloads[i];
+      for (const row of Array.isArray(payload) ? payload : payload.items || []) {
+        items.push({
+          edition: Number(ed),
+          scopeCode: scope === "provincial" ? 1 : 2,
+          provinceId,
+          subject,
+          row,
+        });
       }
     }
     const schoolQ = normalizeClientText(params.get("school"));
@@ -1529,46 +1550,132 @@ async function loadMeta() {
 }
 
 async function loadHome() {
-  homeStats.innerHTML = "";
-  homeContestants.innerHTML = "<li>加载中</li>";
-  homeSchools.innerHTML = "<li>加载中</li>";
   try {
-    const payload = await dataProvider.home();
-    const meta = payload.meta;
-    homeStats.innerHTML = [
-      ["选手档案", meta.contestantCount],
-      ["获奖记录", meta.recordCount],
-      ["覆盖学校", meta.schoolCount],
-      ["当前届次", meta.currentEditionLabel || "-"],
-    ]
-      .map(([label, value]) => `<div class="home-stat"><strong>${typeof value === "number" ? formatInt(value) : value}</strong><span>${label}</span></div>`)
-      .join("");
-    renderHomeContestants(payload.topContestants || []);
-    renderHomeSchools(payload.topSchools || []);
+    const meta = await dataProvider.meta();
+    homeDataSummary.textContent = `${formatInt(meta.recordCount)} 条获奖记录 · ${formatInt(meta.contestantCount)} 位选手 · ${formatInt(meta.schoolCount)} 所学校`;
   } catch {
-    homeContestants.innerHTML = "<li>加载失败</li>";
-    homeSchools.innerHTML = "<li>加载失败</li>";
+    homeDataSummary.textContent = "蓝桥杯软件赛 · 历届获奖数据";
   }
 }
 
-function renderHomeContestants(items) {
-  homeContestants.innerHTML = items
-    .map((item, index) => `<li>
-      <span>${index + 1}.</span>
-      <a href="/contestants/${encodeURIComponent(item.id)}" data-person="${escapeHtml(item.id)}">${nameWithBadges(item)}</a>
-      <small>${escapeHtml(item.school)} · ${formatInt(item.total)} 项</small>
-    </li>`)
-    .join("");
+function openHomeQuery(mode, values) {
+  homeCompetitionPicker.open = false;
+  const params = homeQueryParams(mode, values);
+  history.pushState({ view: "main", mode }, "", `/?${params.toString()}`);
+  hydrateFromUrl();
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 
-function renderHomeSchools(items) {
-  homeSchools.innerHTML = items
-    .map((item, index) => `<li>
-      <span>${index + 1}.</span>
-      <a href="${schoolUrl(item.school)}" data-school="${escapeHtml(item.school)}">${escapeHtml(item.school)}</a>
-      <small>${formatInt(item.total)} 项 · 最高排名 ${escapeHtml(item.bestRank || "-")}</small>
-    </li>`)
-    .join("");
+function homeCheckedValues(name) {
+  return [...homeCompetitionForm.querySelectorAll(`input[name="${name}"]:checked`)].map((input) => input.value);
+}
+
+function initHomeCompetitionOptions() {
+  const editions = competitionOptions.editions || [];
+  const latest = Math.max(...editions.map((item) => Number(item.value)), 17);
+  document.querySelector("#home-edition-choices").innerHTML = editions.map((item) =>
+    `<label><input type="checkbox" name="edition" value="${Number(item.value)}" ${Number(item.value) === latest ? "checked" : ""}><span>${Number(item.value)} 届</span></label>`).join("");
+  for (const [name, values, allLabel] of [
+    ["language", competitionOptions.languages || [], "全部语言"],
+    ["group", competitionOptions.groups || [], "全部组别"],
+  ]) {
+    document.querySelector(`#home-${name}-choices`).innerHTML = ["", ...values].map((value) =>
+      `<label><input type="checkbox" name="${name}" value="${escapeHtml(value)}" ${value ? "" : "checked"}><span>${escapeHtml(value || allLabel)}</span></label>`).join("");
+  }
+  fillSelect(homeProvince, "选择省份", provinceOptions, true);
+  syncHomeCompetitionSummary();
+}
+
+function syncHomeCompetitionSummary() {
+  const editions = homeCheckedValues("edition").map(Number).sort((a, b) => a - b);
+  const languages = homeCheckedValues("language").filter(Boolean);
+  const groups = homeCheckedValues("group").filter(Boolean);
+  const totalEditions = (competitionOptions.editions || []).length;
+  const editionLabel = editions.length === totalEditions && totalEditions ? "全部届数" :
+    editions.length > 4 ? `已选 ${editions.length} 届` : editions.length ? `第 ${editions.join("、")} 届` : "请选择届数";
+  document.querySelector("#home-competition-summary").textContent = [
+    editionLabel, languages.length ? languages.join(" / ") : "全部语言",
+    groups.length > 1 ? `${groups.length} 个组别` : groups[0] || "全部组别",
+  ].join(" · ");
+  const hint = document.querySelector("#home-competition-hint");
+  hint.textContent = editions.length ? `已选 ${editions.length} 届 · 语言和组别均可多选` : "请至少选择一届比赛";
+  hint.classList.toggle("is-invalid", !editions.length);
+}
+
+function positionHomeCompetitionMenu() {
+  if (!homeCompetitionPicker.open) return;
+  const rect = homeCompetitionPicker.querySelector("summary").getBoundingClientRect();
+  const menu = homeCompetitionPicker.querySelector(".home-competition-menu");
+  const width = Math.min(620, window.innerWidth - 24);
+  const height = Math.min(480, window.innerHeight - 24);
+  const below = window.innerHeight - rect.bottom - 12;
+  const top = below < height && rect.top > below ? Math.max(12, rect.top - height - 6) : rect.bottom + 6;
+  menu.style.width = `${width}px`;
+  menu.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - width - 12))}px`;
+  menu.style.top = `${top}px`;
+  menu.style.maxHeight = `${Math.min(height, window.innerHeight - top - 12)}px`;
+}
+
+function initHomeCarousel() {
+  const carousel = document.querySelector("#home-promo");
+  const track = document.querySelector("#promo-track");
+  const slides = [...track.querySelectorAll(".promo-slide")];
+  const navigation = document.querySelector("#promo-navigation");
+  navigation.hidden = slides.length < 2;
+  if (slides.length < 2) return;
+  const dots = document.querySelector("#promo-dots");
+  dots.innerHTML = slides.map((slide, i) =>
+    `<button type="button" aria-label="推荐 ${i + 1}" aria-current="${i === 0}" data-slide="${i}"></button>`).join("");
+  let active = 0;
+  let timer;
+  let paused = false;
+  const pauseButton = document.querySelector("#promo-pause");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const goTo = (index) => {
+    active = (index + slides.length) % slides.length;
+    track.scrollTo({ left: active * track.clientWidth, behavior: reducedMotion.matches ? "instant" : "smooth" });
+  };
+  const stop = () => window.clearInterval(timer);
+  const start = () => {
+    stop();
+    if (!paused && !document.hidden && state.mode === "home" && !reducedMotion.matches &&
+        !carousel.matches(":hover") && !carousel.contains(document.activeElement)) {
+      timer = window.setInterval(() => goTo(active + 1), 6500);
+    }
+  };
+  document.querySelector("#promo-prev").addEventListener("click", () => goTo(active - 1));
+  document.querySelector("#promo-next").addEventListener("click", () => goTo(active + 1));
+  pauseButton.addEventListener("click", () => {
+    paused = !paused;
+    pauseButton.textContent = paused ? "▶" : "Ⅱ";
+    pauseButton.setAttribute("aria-label", paused ? "继续轮播" : "暂停轮播");
+    pauseButton.setAttribute("aria-pressed", String(paused));
+    start();
+  });
+  dots.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-slide]");
+    if (button) goTo(Number(button.dataset.slide));
+  });
+  track.addEventListener("scroll", () => {
+    active = Math.round(track.scrollLeft / track.clientWidth);
+    [...dots.children].forEach((dot, i) => dot.setAttribute("aria-current", String(i === active)));
+    slides.forEach((slide, i) => { slide.inert = i !== active; });
+  }, { passive: true });
+  track.addEventListener("keydown", (event) => {
+    if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    goTo(active + (event.key === "ArrowLeft" ? -1 : 1));
+  });
+  carousel.addEventListener("mouseenter", stop);
+  carousel.addEventListener("mouseleave", start);
+  carousel.addEventListener("focusin", stop);
+  carousel.addEventListener("focusout", () => window.setTimeout(start, 0));
+  document.addEventListener("visibilitychange", start);
+  window.addEventListener("resize", () => track.scrollTo({ left: active * track.clientWidth, behavior: "instant" }));
+  reducedMotion.addEventListener("change", start);
+  carousel.addEventListener("homevisibility", start);
+  slides.forEach((slide, i) => { slide.inert = i !== 0; });
+  start();
 }
 
 async function loadCompetitionOptions() {
@@ -1580,6 +1687,7 @@ async function loadCompetitionOptions() {
   renderPersonEditionOptions();
   syncSubjectControls();
   provinceOptions = options.provinces || [];
+  initHomeCompetitionOptions();
   syncProvinceControl();
 }
 
@@ -1590,6 +1698,19 @@ function fillSelect(select, emptyLabel, values, objectValues = false) {
     const label = objectValues ? item.label : item;
     select.insertAdjacentHTML("beforeend", `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`);
   }
+}
+
+function setCompetitionSelection(select, value, available, label) {
+  const selected = filterValues(value).filter((item) => available.map(String).includes(item));
+  select.querySelector("option[data-multiple]")?.remove();
+  if (selected.length > 1) {
+    const option = document.createElement("option");
+    option.value = selected.join(",");
+    option.textContent = label || selected.join("、");
+    option.dataset.multiple = "true";
+    select.append(option);
+  }
+  select.value = selected.join(",");
 }
 
 function availablePersonEditions() {
@@ -1637,19 +1758,16 @@ function positionPersonEditionMenu() {
 }
 
 function syncSubjectControls() {
-  const editionSubjects = editionSelect.value ? competitionOptions.subjectsByEdition?.[editionSelect.value] : null;
-  const languages = editionSubjects ? editionSubjects.languages || [] : competitionOptions.languages || [];
-  const groups = editionSubjects ? editionSubjects.groups || [] : competitionOptions.groups || [];
+  const selectedEditions = filterValues(editionSelect.value);
+  const editionSubjects = selectedEditions.map((edition) => competitionOptions.subjectsByEdition?.[edition]).filter(Boolean);
+  const languages = editionSubjects.length ? [...new Set(editionSubjects.flatMap((item) => item.languages || []))] : competitionOptions.languages || [];
+  const groups = editionSubjects.length ? [...new Set(editionSubjects.flatMap((item) => item.groups || []))] : competitionOptions.groups || [];
   const languageValue = languageSelect.value;
   const groupValue = groupSelect.value;
   fillSelect(languageSelect, "全部语言", languages);
   fillSelect(groupSelect, "全部组别", groups);
-  if (languages.includes(languageValue)) {
-    languageSelect.value = languageValue;
-  }
-  if (groups.includes(groupValue)) {
-    groupSelect.value = groupValue;
-  }
+  setCompetitionSelection(languageSelect, languageValue, languages);
+  setCompetitionSelection(groupSelect, groupValue, groups);
 }
 
 function renderProvinceMenu() {
@@ -1826,6 +1944,8 @@ function syncProvinceControl() {
 function navigate(mode, push = true) {
   state.mode = mode;
   closePersonEditionMenu();
+  homeCompetitionPicker.open = false;
+  document.querySelector("#home-promo").dispatchEvent(new Event("homevisibility"));
   updateNav(mode);
   hideOtherSearchPagination(mode);
   if (mode === "home") {
@@ -2206,15 +2326,79 @@ function hydrateFromUrl() {
   if (scopeSelect.value === "provincial") {
     selectProvince(params.get("province") || "", false);
   }
-  editionSelect.value = params.get("edition") || "";
+  const selectedEditions = filterValues(params.get("edition"));
+  setCompetitionSelection(editionSelect, params.get("edition"), availablePersonEditions(), `第 ${selectedEditions.join("、")} 届`);
   syncSubjectControls();
-  languageSelect.value = params.get("language") || "";
-  groupSelect.value = params.get("group") || "";
+  setCompetitionSelection(languageSelect, params.get("language"), competitionOptions.languages || []);
+  setCompetitionSelection(groupSelect, params.get("group"), competitionOptions.groups || []);
   competitionSchool.value = params.get("school") || "";
   competitionKeyword.value = mode === "competition" ? params.get("q") || "" : "";
   schoolRankInput.value = mode === "school" ? params.get("q") || "" : "";
   navigate(mode, false);
 }
+
+homePersonForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  openHomeQuery("person", { q: document.querySelector("#home-person-input").value });
+});
+homeSchoolForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  openHomeQuery("school", { q: document.querySelector("#home-school-input").value });
+});
+homeScope.addEventListener("change", () => {
+  const provincial = homeScope.value === "provincial";
+  homeProvince.hidden = !provincial;
+  homeProvince.disabled = !provincial;
+  homeProvince.required = provincial;
+});
+homeCompetitionPicker.addEventListener("toggle", positionHomeCompetitionMenu);
+window.addEventListener("resize", positionHomeCompetitionMenu);
+window.addEventListener("scroll", positionHomeCompetitionMenu, true);
+homeCompetitionForm.addEventListener("change", (event) => {
+  const input = event.target;
+  if (!input.matches('input[type="checkbox"]')) return;
+  if (["language", "group"].includes(input.name)) {
+    const choices = [...homeCompetitionForm.querySelectorAll(`input[name="${input.name}"]`)];
+    if (input.checked) choices.filter((choice) => input.value ? !choice.value : choice.value).forEach((choice) => { choice.checked = false; });
+    if (!choices.some((choice) => choice.checked)) choices.find((choice) => !choice.value).checked = true;
+  }
+  syncHomeCompetitionSummary();
+});
+homeCompetitionForm.addEventListener("click", (event) => {
+  const shortcut = event.target.closest("[data-home-editions]");
+  if (!shortcut) return;
+  for (const input of homeCompetitionForm.querySelectorAll('input[name="edition"]')) {
+    input.checked = shortcut.dataset.homeEditions === "all" || DEFAULT_PERSON_EDITIONS.includes(Number(input.value));
+  }
+  syncHomeCompetitionSummary();
+});
+document.querySelector("#home-competition-done").addEventListener("click", () => {
+  if (!homeCheckedValues("edition").length) return;
+  homeCompetitionPicker.open = false;
+  homeCompetitionPicker.querySelector("summary").focus();
+});
+homeCompetitionForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const editions = homeCheckedValues("edition");
+  if (!editions.length) {
+    homeCompetitionPicker.open = true;
+    syncHomeCompetitionSummary();
+    return;
+  }
+  openHomeQuery("competition", {
+    scope: homeScope.value, province: homeScope.value === "provincial" ? homeProvince.value : "",
+    edition: editions, language: homeCheckedValues("language").filter(Boolean), group: homeCheckedValues("group").filter(Boolean),
+  });
+});
+document.addEventListener("click", (event) => {
+  if (!homeCompetitionPicker.contains(event.target)) homeCompetitionPicker.open = false;
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && homeCompetitionPicker.open) {
+    homeCompetitionPicker.open = false;
+    homeCompetitionPicker.querySelector("summary").focus();
+  }
+});
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -2408,6 +2592,7 @@ window.addEventListener("popstate", hydrateFromUrl);
 
 async function init() {
   initTheme();
+  initHomeCarousel();
   bindPager("person");
   bindPager("competition");
   bindPager("school");
