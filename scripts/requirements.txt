@@ -1,0 +1,2 @@
+PyMuPDF>=1.26,<2
+pypinyin>=0.55,<1
