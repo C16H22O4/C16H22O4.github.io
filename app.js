@@ -13,7 +13,8 @@ const PAGE_SIZE = 50;
 const DEFAULT_PERSON_EDITIONS = [15, 16, 17];
 const QUERY_RATE_WINDOW_MS = 1000;
 const QUERY_RATE_MAX_REQUESTS = 10;
-const STATIC_DATA_VERSION = "20261203-query-performance";
+// Bump when published data or its schema changes so returning visitors reload it.
+const STATIC_DATA_VERSION = "20261204-school-ranks";
 const STATIC_LOAD_CONCURRENCY = 8;
 const THEME_STORAGE_KEY = "lanqiao-theme";
 const DEFAULT_THEME = "light";

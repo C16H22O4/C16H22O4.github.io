@@ -12,22 +12,41 @@ const helperStart = source.indexOf('function normalizeClientText(');
 const helperEnd = source.indexOf('async function createDataProvider(');
 const providerStart = source.indexOf('class StaticDataProviderV2 ');
 const providerEnd = source.indexOf('function setEmpty(', providerStart);
+// Reproduce a returning visitor whose browser still holds pre-split summaries.
+const legacyVersion = '20261203-query-performance';
+const legacySchool = row => [row[0], row[1], Math.min(...[row[2], row[12]].filter(rank => rank !== null)), ...row.slice(3, 12)];
+const legacySchools = JSON.parse(fs.readFileSync(path.join(data, 'schools/index.json'), 'utf8')).map(legacySchool);
+const legacyHome = JSON.parse(fs.readFileSync(path.join(data, 'home.json'), 'utf8'));
+legacyHome.topSchools = legacyHome.topSchools.map(legacySchool);
+const browserCache = new Map([
+  [`/data/schools/index.json?v=${legacyVersion}`, legacySchools],
+  [`/data/home.json?v=${legacyVersion}`, legacyHome],
+]);
+const fetchRequests = [];
 const context = vm.createContext({
   URLSearchParams,
   console,
   manifest,
-  async fetchJson(url) {
+  async fetch(url, options) {
     assert(url.startsWith('/data/'));
-    return JSON.parse(fs.readFileSync(path.join(data, url.slice(6)), 'utf8'));
+    fetchRequests.push({ url, options });
+    const pathname = url.split('?')[0];
+    const payload = options.cache === 'force-cache' && browserCache.has(url)
+      ? browserCache.get(url)
+      : JSON.parse(fs.readFileSync(path.join(data, pathname.slice(6)), 'utf8'));
+    browserCache.set(url, payload);
+    return { ok: true, status: 200, json: async () => payload };
   },
 });
 vm.runInContext(`
   const PAGE_SIZE = 50;
   const DEFAULT_PERSON_EDITIONS = [15, 16, 17];
   const STATIC_LOAD_CONCURRENCY = 8;
+  ${source.match(/^const STATIC_DATA_VERSION = .+;$/m)[0]}
   const columns = [['nationalFirst'], ['nationalSecond'], ['nationalThird'],
     ['provincialFirst'], ['provincialSecond'], ['provincialThird'], ['total']];
   let dataProvider;
+  ${source.slice(source.indexOf('function versionedStaticUrl('), helperStart)}
   ${source.slice(source.indexOf('function apiParams('), source.indexOf('function hasSearchInputKey('))}
   ${source.slice(helperStart, helperEnd)}
   ${source.slice(providerStart, providerEnd)}
@@ -145,6 +164,10 @@ vm.runInContext(`
   assert.equal(schools.length, schoolRanks.size);
   schools.forEach(checkSchoolRanks);
   home.topSchools.forEach(checkSchoolRanks);
+  assert(fetchRequests.some(request => request.url.startsWith('/data/home.json?v=')));
+  assert(fetchRequests.some(request => request.url.startsWith('/data/schools/index.json?v=')));
+  assert(fetchRequests.every(request => !request.url.endsWith(`v=${legacyVersion}`)), 'New frontend must bypass legacy data caches');
+  console.log('PASS: real fetchJson bypasses cached legacy school and home data; national ranks remain available.');
   for (let offset = 0; offset < schools.length; offset += 50) {
     const page = await provider.schools(new URLSearchParams({ offset: String(offset) }), 1);
     assert.equal(page.total, schools.length);
