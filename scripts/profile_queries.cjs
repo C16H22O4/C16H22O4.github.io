@@ -9,6 +9,12 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, 'data/manifest.json'
 const queries = [
   ['default-17-first-page', 'search', {}],
   ['default-17-name', 'search', { q: '孙涛' }],
+  ['initials-fcy', 'search', { q: 'fcy' }],
+  ['full-pinyin', 'search', { q: 'fangchengye' }],
+  ['name-recent', 'search', { q: 'fcy', editions: '15,16,17' }],
+  ['name-all-editions', 'search', { q: 'fcy', editions: 'all' }],
+  ['name-group', 'search', { q: 'fcy', group: '大学B组' }],
+  ['name-province', 'search', { q: 'fcy', province: '北京' }],
   ['default-17-school', 'search', { school: '南京理工大学' }],
   ['group-multi', 'search', {group:'大学A组,大学B组'}],
   ['recent-shortcut', 'search', {editions:'15,16,17'}],

@@ -487,7 +487,9 @@ function fuzzySubsequenceScore(query, values) {
 function versionedStaticUrl(url) {
   if (!String(url).startsWith("/data/")) return url;
   const separator = String(url).includes("?") ? "&" : "?";
-  return `${url}${separator}v=${encodeURIComponent(STATIC_DATA_VERSION)}`;
+  // Only the manifest changed; retain cached copies of existing data shards.
+  const version = url === "/data/manifest.json" ? `${STATIC_DATA_VERSION}-search-cards-v1` : STATIC_DATA_VERSION;
+  return `${url}${separator}v=${encodeURIComponent(version)}`;
 }
 
 async function fetchJson(url) {
@@ -575,13 +577,13 @@ function peopleShardForRow(rowNo) {
   return Math.max(0, Math.floor((Number(rowNo) - 1) / dataProvider.manifest.personShardSize));
 }
 
-function tokenShard(token) {
+function tokenShard(token, shardCount = dataProvider.manifest.tokenShards) {
   let hash = 0x811c9dc5;
   for (let index = 0; index < token.length; index += 1) {
     hash ^= token.charCodeAt(index);
     hash = Math.imul(hash, 0x01000193);
   }
-  return (hash >>> 0) % dataProvider.manifest.tokenShards;
+  return (hash >>> 0) % shardCount;
 }
 
 async function mapWithConcurrency(items, limit, mapper) {
@@ -863,6 +865,7 @@ class StaticDataProviderV2 {
     this.peopleShards = new Map();
     this.detailShards = new Map();
     this.scopedSchoolResults = new Map();
+    this.nameSearches = new Map();
   }
 
   async load(path) {
@@ -1144,7 +1147,8 @@ class StaticDataProviderV2 {
   }
 
   async loadRows(rowNumbers) {
-    const shards = new Set(rowNumbers.map((rowNo) => peopleShardForRow(rowNo)));
+    const shards = new Set(rowNumbers.filter((rowNo) => !this.personByRow.has(Number(rowNo)))
+      .map((rowNo) => peopleShardForRow(rowNo)));
     await mapWithConcurrency([...shards], STATIC_LOAD_CONCURRENCY, (shard) => this.loadPeopleShard(shard));
     return rowNumbers.map((rowNo) => this.personByRow.get(Number(rowNo))).filter(Boolean);
   }
@@ -1214,6 +1218,8 @@ class StaticDataProviderV2 {
   async candidateIds(query) {
     const q = normalizeClientText(query);
     if (!q) return [];
+    const packed = await this.nameSearch(q);
+    if (packed !== null) return packed.map((raw) => Number(raw[0]));
     if (/^[0-9a-z]{1,24}$/.test(q)) {
       return this.tokenRows("search", "p", q);
     }
@@ -1224,6 +1230,72 @@ class StaticDataProviderV2 {
     }
     const chars = [...new Set([...q].filter(Boolean))];
     return this.intersectTokenRows("search", "c", chars);
+  }
+
+  async nameSearch(query) {
+    const config = this.manifest.personSearch;
+    if (!config || config.schema !== "person_search_v1") return null;
+    const q = normalizeClientText(query);
+    const latin = /^[0-9a-z]{1,24}$/.test(q);
+    if (!q || [...q].length < 2) return null;
+    if (!this.nameSearches.has(q)) {
+      const request = (async () => {
+        let token, head;
+        if (latin) {
+          const route = tokenShard(`p:${q.slice(0, 2)}`, config.prefixShards).toString(16).padStart(2, "0");
+          const prefixes = new Set(await this.load(`${config.directory}/prefixes/${route}.json`));
+          for (let length = 2; length <= q.length; length += 1) {
+            if (prefixes.has(q.slice(0, length))) {
+              head = `p:${q.slice(0, length)}`;
+              break;
+            }
+          }
+          if (!head) return null;
+          token = `p:${q}`;
+        } else {
+          const chars = [...q];
+          head = token = `n:${chars.slice(0, 2).join("")}`;
+          if (config.broadBigrams.includes(token)) return null;
+        }
+        const shard = tokenShard(head, config.shards).toString(16).padStart(3, "0");
+        const pack = await this.load(`${config.directory}/${shard}.json`);
+        const deltas = pack.postings[token];
+        if (deltas === null) return null; // Broad keywords use the existing summaries.
+        const allowed = new Set(this.decodeDeltas(deltas));
+        const cards = pack.people.filter((raw) => allowed.has(Number(raw[0])) &&
+          (latin || normalizeClientText(raw[3]).includes(q)));
+        await this.dictionaries();
+        for (const raw of cards) {
+          if (!this.personByRow.has(Number(raw[0]))) {
+            const person = this.decodePerson(raw.slice(0, 13));
+            this.personById.set(person.id, person);
+            this.personByPid.set(person.pid, person);
+            this.personByRow.set(person.rowNo, person);
+          }
+        }
+        return cards;
+      })();
+      this.nameSearches.set(q, request);
+      request.catch(() => this.nameSearches.delete(q));
+      if (this.nameSearches.size > 32) this.nameSearches.delete(this.nameSearches.keys().next().value);
+    }
+    return this.nameSearches.get(q);
+  }
+
+  async packedPersonSearch(q, school, province, editions, language, groups, limit, offset) {
+    const cards = await this.nameSearch(q);
+    if (cards === null) return null;
+    const schools = school ? new Set(await this.schoolIdsForQuery(school)) : null;
+    const provinces = province ? new Set(await this.provinceRows(province)) : null;
+    const items = [];
+    for (const raw of cards) {
+      if (schools && !schools.has(Number(raw[4]))) continue;
+      if (provinces && !provinces.has(Number(raw[0]))) continue;
+      const person = this.scopedPerson(this.personByRow.get(Number(raw[0])), raw[13], editions, language, groups);
+      if (person) items.push(person);
+    }
+    items.sort((a, b) => this.compareRanking(a.ranking, b.ranking) || a.rowNo - b.rowNo);
+    return { total: items.length, items: paginateItems(items, limit, offset), limit, offset };
   }
 
   async schoolListsForQuery(query) {
@@ -1345,10 +1417,15 @@ class StaticDataProviderV2 {
     const limit = Number(params.get("limit") || PAGE_SIZE);
     const offset = Number(params.get("offset") || 0);
     if ((editions && !editions.length) || (groups && !groups.length)) return { total: 0, items: [], limit, offset };
-    await this.dictionaries();
     const q = normalizeClientText(params.get("q"));
     const school = normalizeClientText(params.get("school"));
     const province = params.get("province") || "";
+    // Fetch the name pack while the shared dictionary is loading.
+    await Promise.all([this.dictionaries(), q ? this.nameSearch(q) : null]);
+    if (q) {
+      const packed = await this.packedPersonSearch(q, school, province, editions, language, groups, limit, offset);
+      if (packed) return packed;
+    }
     const index = await this.load("/data/person_filters/index.json");
     const presetGroup = editions && [index.latest, index.recent].find((item) => item && editions.join(",") === item.editions.join(","));
     if (presetGroup && groups === null && !q && !province) {
@@ -1432,30 +1509,35 @@ class StaticDataProviderV2 {
 
   async smallScopedSearch(people, shards, editions, language, limit, offset, groups = null) {
     await mapWithConcurrency(shards, STATIC_LOAD_CONCURRENCY, (shard) => this.loadDetailMap(shard));
-    const selected = editions === null ? null : new Set(editions);
     const items = [];
     for (const person of people) {
       const records = (await this.loadDetailMap(detailShardForPid(person.pid))).get(person.pid) || [];
-      const counts = [0, 0, 0, 0, 0, 0];
-      let flags = 0;
-      let ranking = null;
-      for (const record of records) {
-        if (selected && !selected.has(record[0])) continue;
-        if (language && this.subjectById.get(record[5])?.language !== language) continue;
-        if (groups !== null && !groups.includes(this.subjectById.get(record[5])?.group_name)) continue;
-        counts[(record[1] === 2 ? 0 : 3) + Math.max(record[6], 1) - 1] += 1;
-        if (record[4] === 1) flags |= record[1] === 2 ? 2 : 1;
-        const candidate = [record[1], record[5], record[4], record[0]];
-        if (this.compareRanking(candidate, ranking) < 0) ranking = candidate;
-      }
-      const total = counts.reduce((a, b) => a + b, 0);
-      if (!total) continue;
-      items.push({ ...person, nationalFirst: counts[0], nationalSecond: counts[1], nationalThird: counts[2],
-        provincialFirst: counts[3], provincialSecond: counts[4], provincialThird: counts[5], total,
-        hasProvincialChampion: Boolean(flags & 1), hasNationalChampion: Boolean(flags & 2), ...this.rankingFields(ranking) });
+      const item = this.scopedPerson(person, records, editions, language, groups);
+      if (item) items.push(item);
     }
     items.sort((a, b) => this.compareRanking(a.ranking, b.ranking) || a.rowNo - b.rowNo);
     return { total: items.length, items: paginateItems(items, limit, offset), limit, offset };
+  }
+
+  scopedPerson(person, records, editions, language, groups) {
+    const selected = editions === null ? null : new Set(editions);
+    const counts = [0, 0, 0, 0, 0, 0];
+    let flags = 0;
+    let ranking = null;
+    for (const record of records) {
+      if (selected && !selected.has(record[0])) continue;
+      if (language && this.subjectById.get(record[5])?.language !== language) continue;
+      if (groups !== null && !groups.includes(this.subjectById.get(record[5])?.group_name)) continue;
+      counts[(record[1] === 2 ? 0 : 3) + Math.max(record[6], 1) - 1] += 1;
+      if (record[4] === 1) flags |= record[1] === 2 ? 2 : 1;
+      const candidate = [record[1], record[5], record[4], record[0]];
+      if (this.compareRanking(candidate, ranking) < 0) ranking = candidate;
+    }
+    const total = counts.reduce((a, b) => a + b, 0);
+    if (!total) return null;
+    return { ...person, nationalFirst: counts[0], nationalSecond: counts[1], nationalThird: counts[2],
+      provincialFirst: counts[3], provincialSecond: counts[4], provincialThird: counts[5], total,
+      hasProvincialChampion: Boolean(flags & 1), hasNationalChampion: Boolean(flags & 2), ...this.rankingFields(ranking) };
   }
 
   async search(params, page) {
