@@ -307,6 +307,18 @@ html[data-theme="dark"] .home-view { --home-accent: #7dd3e3; --home-accent-soft:
 .contest-banner-action { display: inline-flex; align-items: center; justify-content: center; gap: 13px; padding: 12px 17px; border-radius: 4px; background: #f5bf77; color: #172635; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .contest-banner-action > svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; }
 .promo-contest-link:hover .contest-banner-action { background: #ffd298; }
+.promo-slide.promo-nowcoder-slide { background: #173d32; }
+.promo-nowcoder-slide .contest-banner-kicker,
+.promo-nowcoder-slide .contest-banner-date { color: #b8e3a8; }
+.promo-nowcoder-slide .contest-banner-description { color: #c3d6ca; }
+.promo-nowcoder-slide .contest-banner-schedule { border-color: #47675a; }
+.promo-nowcoder-slide .contest-banner-date > span,
+.promo-nowcoder-slide .contest-banner-timezone { color: #b1c9ba; }
+.promo-nowcoder-slide .contest-banner-action { background: #b8e3a8; color: #173d32; }
+.promo-nowcoder-slide .promo-contest-link:hover .contest-banner-action { background: #d0efc5; }
+.promo-nowcoder-slide .promo-contest-link:focus-visible { outline-color: #b8e3a8; }
+.winter-banner-author { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0 0 8px; font-size: 17px; font-weight: 600; }
+.winter-banner-name { color: #b8e3a8; font-size: 12px; font-weight: 400; }
 .promo-symbol { width: 66px; height: 66px; flex-shrink: 0; display: grid; place-items: center; border: 1px solid #ffffff24; border-radius: 4px; background: transparent; transform: none; }
 .promo-symbol svg { width: 42px; height: 42px; fill: none; stroke: #8de5fa; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
 .promo-copy { min-width: 0; z-index: 1; }
