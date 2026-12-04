@@ -112,31 +112,66 @@ function fixture({ reduced = false, hovered = false, count = 2 } = {}) {
 }
 
 const cases = {
-  'automatically advances every 5 seconds, including while hovered'() {
+  'automatically advances every 3 seconds, including while hovered'() {
     const f = fixture({ hovered: true });
-    f.advance(4999); assert.equal(f.index(), 0);
+    f.advance(2999); assert.equal(f.index(), 0);
     f.advance(1); assert.equal(f.index(), 1);
-    f.advance(5000); assert.equal(f.index(), 0);
+    f.advance(3000); assert.equal(f.index(), 0);
   },
   'next and dots reset the countdown without trapping playback in focused controls'() {
     const f = fixture();
-    f.advance(4200); f.click(f.next); assert.equal(f.index(), 1);
-    f.advance(4999); assert.equal(f.index(), 1);
+    f.advance(2200); f.click(f.next); assert.equal(f.index(), 1);
+    f.advance(2999); assert.equal(f.index(), 1);
     f.advance(1); assert.equal(f.index(), 0);
     f.click(f.dots.children[1]); assert.equal(f.index(), 1);
-    f.advance(5000); assert.equal(f.index(), 0);
+    f.advance(3000); assert.equal(f.index(), 0);
+  },
+  'touch and pointer gestures wait until release then restart a full three seconds'() {
+    const f = fixture();
+    f.advance(2500); f.carousel.emit('pointerdown');
+    f.track.scrollLeft = f.track.clientWidth; f.track.emit('scroll');
+    f.advance(6000); assert.equal(f.index(), 1); assert.equal(f.transitions.length, 0);
+    f.document.emit('pointerup');
+    f.advance(2999); assert.equal(f.index(), 1);
+    f.advance(1); assert.equal(f.index(), 0);
+  },
+  'wheel and inertial scrolling restart from the last manual movement'() {
+    const f = fixture();
+    f.advance(2500); f.track.emit('wheel');
+    f.track.scrollLeft = f.track.clientWidth; f.track.emit('scroll');
+    f.advance(2500); assert.equal(f.index(), 1);
+    f.track.emit('scroll');
+    f.advance(2999); assert.equal(f.index(), 1);
+    f.advance(1); assert.equal(f.index(), 0);
+  },
+  'cancelled gestures resume the countdown without overriding explicit pause'() {
+    const f = fixture();
+    f.carousel.emit('pointerdown'); f.document.emit('pointercancel');
+    f.advance(2999); assert.equal(f.index(), 0);
+    f.advance(1); assert.equal(f.index(), 1);
+    f.click(f.pause); f.carousel.emit('pointerdown'); f.document.emit('pointerup');
+    f.track.emit('wheel'); f.track.emit('scroll');
+    f.advance(9000); assert.equal(f.index(), 1);
+  },
+  'keyboard arrow navigation starts a fresh three-second countdown'() {
+    const f = fixture();
+    f.advance(2500);
+    f.track.emit('keydown', { key: 'ArrowRight', preventDefault() {} });
+    assert.equal(f.index(), 1);
+    f.advance(2999); assert.equal(f.index(), 1);
+    f.advance(1); assert.equal(f.index(), 0);
   },
   'pause and resume work while the pause button retains focus'() {
     const f = fixture();
     f.click(f.pause); assert.equal(f.pause.attributes['aria-label'], '继续轮播');
     f.advance(15000); assert.equal(f.transitions.length, 0);
     f.click(f.pause); assert.equal(f.pause.attributes['aria-label'], '暂停轮播');
-    f.advance(5000); assert.equal(f.index(), 1);
+    f.advance(3000); assert.equal(f.index(), 1);
   },
   'keyboard reading pauses until focus leaves the slide'() {
     const f = fixture();
     f.focus(f.link, true); f.advance(10000); assert.equal(f.index(), 0);
-    f.focus(f.outside); f.advance(5000); assert.equal(f.index(), 1);
+    f.focus(f.outside); f.advance(3000); assert.equal(f.index(), 1);
     assert.equal(f.slides[0].inert, true); assert.equal(f.slides[1].inert, false);
     assert.equal(f.dots.children[1].attributes['aria-current'], 'true');
   },
@@ -144,7 +179,7 @@ const cases = {
     const f = fixture({ reduced: true });
     assert.equal(f.pause.attributes['aria-label'], '继续轮播');
     f.advance(10000); assert.equal(f.transitions.length, 0);
-    f.click(f.pause); f.advance(5000); assert.equal(f.index(), 1);
+    f.click(f.pause); f.advance(3000); assert.equal(f.index(), 1);
     assert.equal(f.transitions.at(-1).behavior, 'instant');
   },
   'background tabs and non-home routes stop and restore playback'() {
@@ -152,20 +187,20 @@ const cases = {
     f.document.hidden = true; f.document.emit('visibilitychange');
     f.advance(10000); assert.equal(f.transitions.length, 0);
     f.document.hidden = false; f.document.emit('visibilitychange');
-    f.advance(5000); assert.equal(f.index(), 1);
+    f.advance(3000); assert.equal(f.index(), 1);
     f.state.mode = 'person'; f.carousel.emit('homevisibility');
     f.advance(10000); assert.equal(f.index(), 1);
     f.state.mode = 'home'; f.carousel.emit('homevisibility');
-    f.advance(5000); assert.equal(f.index(), 0);
+    f.advance(3000); assert.equal(f.index(), 0);
   },
   'hidden zero-width slides cannot corrupt the current slide index'() {
     const f = fixture();
-    f.advance(5000); assert.equal(f.index(), 1);
+    f.advance(3000); assert.equal(f.index(), 1);
     const width = f.track.clientWidth;
     f.track.clientWidth = 0; f.track.emit('scroll'); f.window.emit('resize');
-    f.advance(5000);
+    f.advance(3000);
     f.track.clientWidth = width; f.window.emit('resize');
-    f.advance(5000); assert.equal(f.index(), 0);
+    f.advance(3000); assert.equal(f.index(), 0);
   },
   'one slide hides the controls and does not start a timer'() {
     const f = fixture({ count: 1 });

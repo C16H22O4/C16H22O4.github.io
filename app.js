@@ -1781,6 +1781,8 @@ function initHomeCarousel() {
     `<button type="button" aria-label="推荐 ${i + 1}" aria-current="${i === 0}" data-slide="${i}"></button>`).join("");
   let active = 0;
   let timer;
+  let pointerInteracting = false;
+  let manualScroll = false;
   const pauseButton = document.querySelector("#promo-pause");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let paused = reducedMotion.matches;
@@ -1791,6 +1793,7 @@ function initHomeCarousel() {
   };
   const goTo = (index) => {
     if (!track.clientWidth) return;
+    manualScroll = false;
     active = (index + slides.length) % slides.length;
     track.scrollTo({ left: active * track.clientWidth, behavior: reducedMotion.matches ? "instant" : "smooth" });
   };
@@ -1800,14 +1803,30 @@ function initHomeCarousel() {
     // Keep focused slide content stable for keyboard users. Pointer focus and
     // the navigation controls must not prevent playback, especially Resume.
     const keyboardReading = track.contains(document.activeElement) && document.activeElement.matches(":focus-visible");
-    if (!paused && !document.hidden && state.mode === "home" && !keyboardReading) {
-      timer = window.setInterval(() => goTo(active + 1), 5000);
+    if (!paused && !pointerInteracting && !document.hidden && state.mode === "home" && !keyboardReading) {
+      timer = window.setInterval(() => goTo(active + 1), 3000);
     }
   };
   const selectSlide = (index) => {
     goTo(index);
     start();
   };
+  carousel.addEventListener("pointerdown", () => {
+    pointerInteracting = true;
+    manualScroll = true;
+    stop();
+  }, { passive: true });
+  const endPointerInteraction = () => {
+    if (!pointerInteracting) return;
+    pointerInteracting = false;
+    start();
+  };
+  document.addEventListener("pointerup", endPointerInteraction, { passive: true });
+  document.addEventListener("pointercancel", endPointerInteraction, { passive: true });
+  track.addEventListener("wheel", () => {
+    manualScroll = true;
+    start();
+  }, { passive: true });
   document.querySelector("#promo-prev").addEventListener("click", () => selectSlide(active - 1));
   document.querySelector("#promo-next").addEventListener("click", () => selectSlide(active + 1));
   pauseButton.addEventListener("click", () => {
@@ -1824,6 +1843,7 @@ function initHomeCarousel() {
     active = Math.max(0, Math.min(slides.length - 1, Math.round(track.scrollLeft / track.clientWidth)));
     [...dots.children].forEach((dot, i) => dot.setAttribute("aria-current", String(i === active)));
     slides.forEach((slide, i) => { slide.inert = i !== active; });
+    if (manualScroll) start();
   }, { passive: true });
   track.addEventListener("keydown", (event) => {
     if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
@@ -1832,7 +1852,10 @@ function initHomeCarousel() {
   });
   carousel.addEventListener("focusin", start);
   carousel.addEventListener("focusout", () => window.setTimeout(start, 0));
-  document.addEventListener("visibilitychange", start);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) pointerInteracting = false;
+    start();
+  });
   window.addEventListener("resize", () => {
     if (track.clientWidth) track.scrollTo({ left: active * track.clientWidth, behavior: "instant" });
   });
