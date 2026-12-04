@@ -12,6 +12,7 @@ html[data-theme="dark"] .training-shell {
 .training-intro { display: flex; justify-content: space-between; align-items: center; gap: 32px; padding: 12px 0 24px; }
 .training-intro h1 { margin: 0 0 12px; font-size: clamp(26px, 3vw, 36px); font-weight: 650; letter-spacing: -.5px; }
 .training-intro-copy > p { margin: 0; color: var(--copy); font-size: 14px; line-height: 1.9; }
+.training-intro-copy > .training-applicability { margin: 0 0 8px; color: var(--training-accent); font-size: 17px; font-weight: 600; }
 .training-video { padding: 22px 24px 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 .training-video-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .training-video-author { display: flex; align-items: center; gap: 9px; color: var(--copy); font-size: 13px; }

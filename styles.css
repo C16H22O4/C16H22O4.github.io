@@ -266,7 +266,8 @@ body {
 }
 html[data-theme="dark"] .home-view { --home-accent: #7dd3e3; --home-accent-soft: #18333d; }
 .promo-carousel { position: relative; overflow: hidden; border-radius: 5px; background: #263a3f;
-  margin-top: 28px;
+  margin-top: 0;
+  margin-bottom: 24px;
 }
 .promo-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .promo-track::-webkit-scrollbar { display: none; }
