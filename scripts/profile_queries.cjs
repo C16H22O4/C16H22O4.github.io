@@ -32,6 +32,8 @@ const queries = [
     vm.runInContext(`
       const PAGE_SIZE = 50;
       const DEFAULT_PERSON_EDITIONS = [17];
+      const PERSON_LANGUAGES = ["C/C++", "Java", "Python"];
+      const DEFAULT_PERSON_LANGUAGE = "C/C++";
       const STATIC_LOAD_CONCURRENCY = 8;
       const columns = [['nationalFirst'],['nationalSecond'],['nationalThird'],['provincialFirst'],['provincialSecond'],['provincialThird'],['total']];
       let dataProvider;

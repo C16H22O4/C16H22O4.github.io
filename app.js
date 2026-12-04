@@ -7,15 +7,18 @@ const state = {
   schoolPage: 1,
   schoolDetailPage: 1,
   currentSchool: "",
+  currentPersonId: "",
 };
 
 const PAGE_SIZE = 50;
 const DEFAULT_PERSON_EDITIONS = [17];
 const RECENT_PERSON_EDITIONS = [15, 16, 17];
+const PERSON_LANGUAGES = ["C/C++", "Java", "Python"];
+const DEFAULT_PERSON_LANGUAGE = "C/C++";
 const QUERY_RATE_WINDOW_MS = 1000;
 const QUERY_RATE_MAX_REQUESTS = 10;
 // Bump when published data or its schema changes so returning visitors reload it.
-const STATIC_DATA_VERSION = "20261204-person-groups";
+const STATIC_DATA_VERSION = "20261204-person-rank-order";
 const STATIC_LOAD_CONCURRENCY = 8;
 const THEME_STORAGE_KEY = "lanqiao-theme";
 const DEFAULT_THEME = "light";
@@ -67,6 +70,8 @@ const personEditionButton = document.querySelector("#person-edition-button");
 const personEditionMenu = document.querySelector("#person-edition-menu");
 const personEditionOptions = document.querySelector("#person-edition-options");
 const personLanguageSelect = document.querySelector("#person-language-select");
+const globalLanguageSelect = document.querySelector("#global-language-select");
+let selectedLanguage = DEFAULT_PERSON_LANGUAGE;
 const personGroupButton = document.querySelector("#person-group-button");
 const personGroupMenu = document.querySelector("#person-group-menu");
 const personGroupOptions = document.querySelector("#person-group-options");
@@ -153,6 +158,7 @@ let personEditions = [...DEFAULT_PERSON_EDITIONS];
 let personGroups = null;
 let provinceMenuFrame = 0;
 let detailReturnTarget = null;
+let detailRequestVersion = 0;
 const lastSearchInputKeys = { person: "", competition: "", school: "" };
 const activeSearchRequestKeys = { person: "", competition: "", school: "" };
 const lastCompletedSearchRequestKeys = { person: "", competition: "", school: "" };
@@ -520,6 +526,18 @@ function parsePersonGroups(params) {
   return !params.has("group") || params.get("group") === "all" ? null : filterValues(params.get("group")).sort();
 }
 
+function personLanguage(value) {
+  return PERSON_LANGUAGES.includes(value) ? value : DEFAULT_PERSON_LANGUAGE;
+}
+
+function personGroupOrder(group) {
+  if (["大学A组", "本科A组"].includes(group)) return 0;
+  if (["大学B组", "本科B组"].includes(group)) return 1;
+  if (["大学C组", "高职组", "高职高专组"].includes(group)) return 2;
+  if (group === "研究生组") return 3;
+  return 4;
+}
+
 function filterValues(value) {
   return [...new Set(String(value || "").split(",").map((item) => item.trim()).filter(Boolean))];
 }
@@ -530,6 +548,7 @@ function homeQueryParams(mode, values = {}) {
     const text = Array.isArray(value) ? value.join(",") : String(value ?? "").trim();
     if (text) params.set(key, text);
   }
+  if (["person", "competition", "school"].includes(mode)) params.set("language", personLanguage(params.get("language") || selectedLanguage));
   return params;
 }
 
@@ -892,14 +911,9 @@ class StaticDataProviderV2 {
     return this.load("/data/meta.json");
   }
 
-  async home() {
-    await this.dictionaries();
-    const payload = await this.load("/data/home.json");
-    return {
-      meta: payload.meta,
-      topContestants: (payload.topContestants || []).map((item) => this.decodePerson(item)),
-      topSchools: (payload.topSchools || []).map((item) => this.decodeSchool(item)),
-    };
+  async home(language = DEFAULT_PERSON_LANGUAGE) {
+    return { meta: await this.meta(), topContestants: (await this.search(new URLSearchParams({language}),1)).items.slice(0,10),
+      topSchools: (await this.allSchools(language)).slice(0,10) };
   }
 
   async competitionOptions() {
@@ -926,6 +940,7 @@ class StaticDataProviderV2 {
       total: Number(raw[11] || 0),
       hasProvincialChampion: Boolean(Number(raw[12] || 0) & 1),
       hasNationalChampion: Boolean(Number(raw[12] || 0) & 2),
+      ranking: raw.length >= 17 ? raw.slice(13, 17) : null,
     };
   }
 
@@ -1151,17 +1166,10 @@ class StaticDataProviderV2 {
     return this.schoolRowsById.get(key) || [];
   }
 
-  async allSchools() {
-    if (!this.schoolSummaries) {
-      this.schoolSummaries = (async () => {
-        await this.dictionaries();
-        const schools = (await this.load("/data/schools/index.json")).map((item) => this.decodeSchool(item));
-        for (const school of schools) this.schoolByName.set(school.school, school);
-        return schools;
-      })();
-      this.schoolSummaries.catch(() => { this.schoolSummaries = null; });
-    }
-    return this.schoolSummaries;
+  async allSchools(language = DEFAULT_PERSON_LANGUAGE) {
+    await this.dictionaries();
+    const code = { "C/C++": "cpp", Java: "java", Python: "python" }[personLanguage(language)];
+    return (await this.load(`/data/school_languages/${code}/index.json`)).map(raw => this.decodeSchool(raw));
   }
 
   async tokenIds(kind, token) {
@@ -1264,6 +1272,32 @@ class StaticDataProviderV2 {
     return this.decodeDeltas(payload);
   }
 
+  compareRanking(left, right) {
+    const key = value => value && value[0] && value[2] ? [value[0] === 2 ? 0 : 1,
+      personGroupOrder(this.subjectById.get(Number(value[1]))?.group_name), Number(value[2]), -Number(value[3]), Number(value[1])] : [2,99,Infinity,0,0];
+    const a = key(left), c = key(right);
+    for (let i = 0; i < a.length; i++) if (a[i] !== c[i]) return a[i] - c[i];
+    return 0;
+  }
+
+  rankingFields(ranking) {
+    const subject = this.subjectById.get(Number(ranking?.[1])) || {};
+    return { ranking, group: subject.group_name || "", language: subject.language || "",
+      rankingStage: ranking?.[0] ? this.scopeLabel(ranking[0]) : "", bestRank: ranking?.[2] || null };
+  }
+
+  applySummary(person, summary) {
+    return { ...person, nationalFirst: summary[1], nationalSecond: summary[2], nationalThird: summary[3],
+      provincialFirst: summary[4], provincialSecond: summary[5], provincialThird: summary[6], total: summary[7],
+      hasProvincialChampion: Boolean(summary[8] & 1), hasNationalChampion: Boolean(summary[8] & 2),
+      ...this.rankingFields(summary.slice(9, 13)) };
+  }
+
+  decodeRankedPerson(raw) {
+    const person = this.decodePerson(raw);
+    return { ...person, ...this.rankingFields(person.ranking) };
+  }
+
   async personScope(editions, language, groups = null) {
     const key = JSON.stringify([editions, language, groups === null ? null : [...groups].sort()]);
     if (!this.personScopes.has(key)) {
@@ -1280,7 +1314,7 @@ class StaticDataProviderV2 {
           for (const raw of payload) {
             let summary = summaries.get(raw[0]);
             if (!summary) {
-              summary = [raw[0], 0, 0, 0, 0, 0, 0, 0, 0];
+              summary = [raw[0], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
               summaries.set(raw[0], summary);
             }
             for (let column = 1; column <= 6; column += 1) {
@@ -1288,14 +1322,14 @@ class StaticDataProviderV2 {
               summary[7] += raw[column];
             }
             summary[8] |= raw[7];
+            if (this.compareRanking(raw.slice(8,12), summary.slice(9,13)) < 0) summary.splice(9,4,...raw.slice(8,12));
           }
         }
         const rows = [...summaries.keys()].sort((a, b) => {
           const left = summaries.get(a);
           const right = summaries.get(b);
-          for (let column = 1; column <= 7; column += 1) {
-            if (left[column] !== right[column]) return right[column] - left[column];
-          }
+          const order = this.compareRanking(left.slice(9,13), right.slice(9,13));
+          if (order) return order;
           return a - b;
         });
         return { summaries, rows };
@@ -1331,7 +1365,7 @@ class StaticDataProviderV2 {
         const payloads = await mapWithConcurrency(shards, STATIC_LOAD_CONCURRENCY,
           (shard) => this.load(`/data/person_filters/presets/${preset.directory}/${shard}.json`));
         const start = offset - firstShard * preset.shardSize;
-        return { total: preset.total, items: payloads.flat().slice(start, start + limit).map((raw) => this.decodePerson(raw)), limit, offset };
+        return { total: preset.total, items: payloads.flat().slice(start, start + limit).map((raw) => this.decodeRankedPerson(raw)), limit, offset };
       }
     }
     let allowed = q || school ? new Set(await this.rowsForSearch(q, school)) : null;
@@ -1350,16 +1384,7 @@ class StaticDataProviderV2 {
     const scope = await this.personScope(editions, language, groups);
     const rows = allowed ? scope.rows.filter((row) => allowed.has(row)) : scope.rows;
     const people = await this.loadRows(paginateItems(rows, limit, offset));
-    const items = people.map((person) => {
-      const summary = scope.summaries.get(person.rowNo);
-      return {
-        ...person,
-        nationalFirst: summary[1], nationalSecond: summary[2], nationalThird: summary[3],
-        provincialFirst: summary[4], provincialSecond: summary[5], provincialThird: summary[6],
-        total: summary[7], hasProvincialChampion: Boolean(summary[8] & 1),
-        hasNationalChampion: Boolean(summary[8] & 2),
-      };
-    });
+    const items = people.map((person) => this.applySummary(person, scope.summaries.get(person.rowNo)));
     return { total: rows.length, items, limit, offset };
   }
 
@@ -1377,15 +1402,15 @@ class StaticDataProviderV2 {
         if (language && languageIndex < 0) return [];
         const people = [];
         for (const raw of payloads.flat()) {
-          const card = raw.slice(0, 13);
+          const card = [...raw.slice(0, 13), ...raw.slice(recent.rankingOffset, recent.rankingOffset + 4)];
           if (language) {
             const counts = raw[13 + languageIndex];
             if (!counts || !counts.slice(0, 6).some(Boolean)) continue;
-            card.splice(5, 8, ...counts.slice(0, 6), counts.slice(0, 6).reduce((a, b) => a + b, 0), counts[6]);
+            card.splice(5, 12, ...counts.slice(0, 6), counts.slice(0, 6).reduce((a, b) => a + b, 0), counts[6], ...counts.slice(7,11));
           }
-          people.push(this.decodePerson(card));
+          people.push(this.decodeRankedPerson(card));
         }
-        return people.sort((a, b) => compareMedalDesc(a, b) || a.rowNo - b.rowNo);
+        return people.sort((a, b) => this.compareRanking(a.ranking, b.ranking) || a.rowNo - b.rowNo);
       })();
       this.scopedSchoolResults.set(key, request);
       request.catch(() => this.scopedSchoolResults.delete(key));
@@ -1413,55 +1438,28 @@ class StaticDataProviderV2 {
       const records = (await this.loadDetailMap(detailShardForPid(person.pid))).get(person.pid) || [];
       const counts = [0, 0, 0, 0, 0, 0];
       let flags = 0;
+      let ranking = null;
       for (const record of records) {
         if (selected && !selected.has(record[0])) continue;
         if (language && this.subjectById.get(record[5])?.language !== language) continue;
         if (groups !== null && !groups.includes(this.subjectById.get(record[5])?.group_name)) continue;
         counts[(record[1] === 2 ? 0 : 3) + Math.max(record[6], 1) - 1] += 1;
         if (record[4] === 1) flags |= record[1] === 2 ? 2 : 1;
+        const candidate = [record[1], record[5], record[4], record[0]];
+        if (this.compareRanking(candidate, ranking) < 0) ranking = candidate;
       }
       const total = counts.reduce((a, b) => a + b, 0);
       if (!total) continue;
       items.push({ ...person, nationalFirst: counts[0], nationalSecond: counts[1], nationalThird: counts[2],
         provincialFirst: counts[3], provincialSecond: counts[4], provincialThird: counts[5], total,
-        hasProvincialChampion: Boolean(flags & 1), hasNationalChampion: Boolean(flags & 2) });
+        hasProvincialChampion: Boolean(flags & 1), hasNationalChampion: Boolean(flags & 2), ...this.rankingFields(ranking) });
     }
-    items.sort((a, b) => compareMedalDesc(a, b) || a.rowNo - b.rowNo);
+    items.sort((a, b) => this.compareRanking(a.ranking, b.ranking) || a.rowNo - b.rowNo);
     return { total: items.length, items: paginateItems(items, limit, offset), limit, offset };
   }
 
   async search(params, page) {
-    const editions = parsePersonEditions(params);
-    const language = params.get("language") || "";
-    const groups = parsePersonGroups(params);
-    if (editions !== null || language || groups !== null) return this.scopedPersonSearch(params, editions, language, groups);
-    const limit = Number(params.get("limit") || PAGE_SIZE);
-    const offset = Number(params.get("offset") || 0);
-    const q = normalizeClientText(params.get("q"));
-    const school = normalizeClientText(params.get("school"));
-    const province = params.get("province") || "";
-    if (!q && !school && !province) {
-      const startShard = peopleShardForRow(offset + 1);
-      const endShard = peopleShardForRow(offset + limit);
-      const items = [];
-      for (let shard = startShard; shard <= endShard; shard += 1) {
-        items.push(...await this.loadPeopleShard(shard));
-      }
-      return {
-        total: this.manifest.meta.contestantCount,
-        items: items.slice(offset - startShard * this.manifest.personShardSize, offset - startShard * this.manifest.personShardSize + limit),
-        limit,
-        offset,
-      };
-    }
-    if (!q && school && !province) {
-      const lists = await this.schoolListsForQuery(school);
-      const result = this.mergeDisjointSortedPage(lists, limit, offset);
-      return { total: result.total, items: await this.loadRows(result.page), limit, offset };
-    }
-    let rows = !q && !school && province ? await this.provinceRows(province) : await this.rowsForSearch(q, school);
-    if (province && (q || school)) rows = this.intersectSorted(rows, await this.provinceRows(province));
-    return { total: rows.length, items: await this.loadRows(paginateItems(rows, limit, offset)), limit, offset };
+    return this.scopedPersonSearch(params, parsePersonEditions(params), personLanguage(params.get("language")), parsePersonGroups(params));
   }
 
   async competition(params, page) {
@@ -1469,7 +1467,7 @@ class StaticDataProviderV2 {
     const offset = Number(params.get("offset") || 0);
     const scope = params.get("scope") || "";
     const edition = params.has("edition") ? params.get("edition") : String(DEFAULT_PERSON_EDITIONS[0]);
-    const language = params.get("language") || "";
+    const language = personLanguage(params.get("language"));
     const group = params.get("group") || "";
     const province = params.get("province") || "";
     if (!scope) return { error: "competition_scope_required", message: "请选择省赛或国赛后再查询。" };
@@ -1540,10 +1538,9 @@ class StaticDataProviderV2 {
     const bRegion = this.regionById.get(Number(b.row[4])) || "";
     return (
       Number(b.scopeCode || 0) - Number(a.scopeCode || 0) ||
-      Number(b.edition || 0) - Number(a.edition || 0) ||
-      String(a.subject.language || "").localeCompare(String(b.subject.language || ""), "zh-CN") ||
-      String(a.subject.group_name || "").localeCompare(String(b.subject.group_name || ""), "zh-CN") ||
+      personGroupOrder(a.subject.group_name) - personGroupOrder(b.subject.group_name) ||
       Number(a.row[2] || 0) - Number(b.row[2] || 0) ||
+      Number(b.edition || 0) - Number(a.edition || 0) ||
       String(aRegion).localeCompare(String(bRegion), "zh-CN")
     );
   }
@@ -1569,8 +1566,8 @@ class StaticDataProviderV2 {
       language: entry.subject.language || "",
       group: entry.subject.group_name || "",
       award: this.awardLabel(row[5]),
-      hasProvincialChampion: Boolean(person?.hasProvincialChampion),
-      hasNationalChampion: Boolean(person?.hasNationalChampion),
+      hasProvincialChampion: entry.scopeCode === 1 && Number(row[2]) === 1,
+      hasNationalChampion: entry.scopeCode === 2 && Number(row[2]) === 1,
     };
   }
 
@@ -1583,12 +1580,12 @@ class StaticDataProviderV2 {
     const limit = Number(params.get("limit") || PAGE_SIZE);
     const offset = Number(params.get("offset") || 0);
     const q = normalizeClientText(params.get("q"));
-    let items = await this.allSchools();
+    let items = await this.allSchools(params.get("language"));
     if (q) items = items.filter((item) => normalizeClientText(item.school).includes(q));
     return { total: items.length, items: paginateItems(items, limit, offset), limit, offset };
   }
 
-  async contestant(id) {
+  async contestant(id, language = DEFAULT_PERSON_LANGUAGE) {
     await this.dictionaries();
     if (!this.lookupById.has(id)) {
       const prefix = String(id).slice(0, this.manifest.lookupPrefixLength || 2).toLowerCase();
@@ -1605,28 +1602,36 @@ class StaticDataProviderV2 {
       ? detail.find((item) => Number(item[0]) === Number(found.pid))
       : detail[id];
     if (Array.isArray(entry)) {
-      return { contestant, records: (entry[1] || []).map((record) => this.decodeRecord(record)) };
+      const records = (entry[1] || []).filter(record => this.subjectById.get(record[5])?.language === personLanguage(language));
+      const counts = [0,0,0,0,0,0];
+      let flags = 0;
+      for (const record of records) {
+        counts[(record[1] === 2 ? 0 : 3) + Math.max(record[6],1) - 1]++;
+        if (record[4] === 1) flags |= record[1] === 2 ? 2 : 1;
+      }
+      return { contestant: { ...contestant, nationalFirst: counts[0], nationalSecond: counts[1], nationalThird: counts[2],
+        provincialFirst: counts[3], provincialSecond: counts[4], provincialThird: counts[5], total: records.length,
+        hasProvincialChampion: Boolean(flags & 1), hasNationalChampion: Boolean(flags & 2) },
+        records: records.map(record => this.decodeRecord(record)) };
+
     }
     if (entry) return entry;
     throw new Error("not found");
   }
 
-  async schoolDetail(school, page) {
-    const schools = await this.allSchools();
-    const summary = schools.find((item) => item.school === school);
-    if (!summary) throw new Error("not found");
+  async schoolDetail(school, page, language = DEFAULT_PERSON_LANGUAGE) {
+    const schools = await this.allSchools(language);
+    const identity = [...this.schoolById.values()].find(item => item.school === school);
+    if (!identity) throw new Error("not found");
+    const summary = schools.find(item => item.sid === identity.id) || { sid: identity.id, school,
+      contestantCount: 0, recordCount: 0, provincialBestRank: null, nationalBestRank: null };
     const params = apiParams(new URLSearchParams(), page);
-    const limit = Number(params.get("limit") || PAGE_SIZE);
-    const offset = Number(params.get("offset") || 0);
-    const rows = await this.load(`/data/schools/${summary.sid}.json`);
-    return {
-      school: summary,
-      total: rows.length,
-      items: await this.loadRows(paginateItems(rows, limit, offset)),
-      limit,
-      offset,
-    };
+    const limit = Number(params.get("limit") || PAGE_SIZE), offset = Number(params.get("offset") || 0);
+    const code = { "C/C++": "cpp", Java: "java", Python: "python" }[personLanguage(language)];
+    const cards = summary.contestantCount ? await this.load(`/data/school_languages/${code}/${summary.sid}.json`) : [];
+    return { school: summary, total: cards.length, items: paginateItems(cards, limit, offset).map(raw => this.decodeRankedPerson(raw)), limit, offset };
   }
+
 }
 
 function setEmpty(wrap, empty, message) {
@@ -1653,13 +1658,56 @@ function updateNav(mode) {
 }
 
 function urlForMode(mode) {
-  if (mode === "home") return "/";
+  if (mode === "home") return selectedLanguage === DEFAULT_PERSON_LANGUAGE ? "/" : `/?language=${encodeURIComponent(selectedLanguage)}`;
   if (mode === "person") return `/?${personSearchParams().toString()}`;
-  return `/?mode=${encodeURIComponent(mode)}`;
+  if (mode === "competition") return `/?${competitionSearchParams().toString()}`;
+  if (mode === "school") {
+    const params = new URLSearchParams({mode, language:selectedLanguage});
+    if (schoolRankInput.value.trim()) params.set("q", schoolRankInput.value.trim());
+    addPageToUrl(params, currentPage("school"));
+    return `/?${params.toString()}`;
+  }
+  return `/?mode=${encodeURIComponent(mode)}&language=${encodeURIComponent(selectedLanguage)}`;
 }
 
 function schoolUrl(school) {
-  return `/schools/${encodeURIComponent(school)}`;
+  return `/schools/${encodeURIComponent(school)}?language=${encodeURIComponent(selectedLanguage)}`;
+}
+
+function personUrl(id) {
+  return `/contestants/${encodeURIComponent(id)}?language=${encodeURIComponent(selectedLanguage)}`;
+}
+
+function syncLanguage(value) {
+  selectedLanguage = personLanguage(value);
+  for (const select of [globalLanguageSelect, personLanguageSelect, languageSelect]) select.value = selectedLanguage;
+  for (const input of homeCompetitionForm.querySelectorAll('input[name="language"]')) input.checked = input.value === selectedLanguage;
+  for (const link of navLinks) {
+    if (link.dataset.mode !== "home") link.href = `/?mode=${link.dataset.mode}&language=${encodeURIComponent(selectedLanguage)}`;
+  }
+  syncHomeCompetitionSummary();
+}
+
+function changeLanguage(value) {
+  syncLanguage(value);
+  for (const mode of ["person", "competition", "school", "schoolDetail"]) resetPage(mode);
+  if (!views.detail.hidden) {
+    const returnTo = detailReturnTarget;
+    showDetail(state.currentPersonId).then(() => { detailReturnTarget = returnTo; history.replaceState({ ...history.state, returnTo }, "", personUrl(state.currentPersonId)); });
+  }
+  else if (!views.schoolDetail.hidden) showSchoolDetail(state.currentSchool);
+  else if (state.mode === "person") runSearch();
+  else if (state.mode === "competition") runCompetitionSearch();
+  else if (state.mode === "school") runSchoolSearch();
+  else history.replaceState({view:"main",mode:"home"}, "", urlForMode("home"));
+}
+
+function fillLanguageSelect(select, values = PERSON_LANGUAGES) {
+  const available = PERSON_LANGUAGES.filter(value => values.includes(value));
+  const choices = available.length ? available : PERSON_LANGUAGES;
+  select.innerHTML = choices.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("");
+  select.required = true;
+  select.value = choices.includes(selectedLanguage) ? selectedLanguage : choices[0];
 }
 
 function openHomeQuery(mode, values) {
@@ -1680,11 +1728,11 @@ function initHomeCompetitionOptions() {
   document.querySelector("#home-edition-choices").innerHTML = editions.map((item) =>
     `<label><input type="checkbox" name="edition" value="${Number(item.value)}" ${Number(item.value) === latest ? "checked" : ""}><span>${Number(item.value)} 届</span></label>`).join("");
   for (const [name, values, allLabel] of [
-    ["language", competitionOptions.languages || [], "全部语言"],
+    ["language", PERSON_LANGUAGES, "比赛语言"],
     ["group", competitionOptions.groups || [], "全部组别"],
   ]) {
-    document.querySelector(`#home-${name}-choices`).innerHTML = ["", ...values].map((value) =>
-      `<label><input type="checkbox" name="${name}" value="${escapeHtml(value)}" ${value ? "" : "checked"}><span>${escapeHtml(value || allLabel)}</span></label>`).join("");
+    document.querySelector(`#home-${name}-choices`).innerHTML = (name === "language" ? PERSON_LANGUAGES : ["", ...values]).map(value =>
+      `<label><input type="${name === "language" ? "radio" : "checkbox"}" name="${name}" value="${escapeHtml(value)}" ${(name === "language" ? value === selectedLanguage : !value) ? "checked" : ""}><span>${escapeHtml(value || allLabel)}</span></label>`).join("");
   }
   fillSelect(homeProvince, "选择省份", provinceOptions, true);
   syncHomeCompetitionSummary();
@@ -1698,7 +1746,7 @@ function syncHomeCompetitionSummary() {
   const editionLabel = editions.length === totalEditions && totalEditions ? "全部届数" :
     editions.length > 4 ? `已选 ${editions.length} 届` : editions.length ? `第 ${editions.join("、")} 届` : "请选择届数";
   document.querySelector("#home-competition-summary").textContent = [
-    editionLabel, languages.length ? languages.join(" / ") : "全部语言",
+    editionLabel, languages[0] || selectedLanguage,
     groups.length > 1 ? `${groups.length} 个组别` : groups[0] || "全部组别",
   ].join(" · ");
   const hint = document.querySelector("#home-competition-hint");
@@ -1805,7 +1853,8 @@ async function loadCompetitionOptions() {
   fillSelect(scopeSelect, "省赛 / 国赛", options.scopes || [], true);
   fillSelect(editionSelect, "全部届次", options.editions || [], true);
   editionSelect.value = String(DEFAULT_PERSON_EDITIONS[0]);
-  fillSelect(personLanguageSelect, "全部语言", options.languages || []);
+  fillLanguageSelect(personLanguageSelect);
+  fillLanguageSelect(globalLanguageSelect);
   renderPersonEditionOptions();
   renderPersonGroupOptions();
   syncSubjectControls();
@@ -1852,7 +1901,7 @@ function syncPersonEditionButton() {
   for (const input of personEditionOptions.querySelectorAll("input")) {
     input.checked = personEditions.includes(Number(input.value));
   }
-  personFilterHelp.textContent = personEditions.length ? "个人详情展示历届记录。" : "请至少选择一届比赛。";
+  personFilterHelp.textContent = personEditions.length ? "按赛段、组别、名次排序；个人详情展示当前语言的历届记录。" : "请至少选择一届比赛。";
   personFilterHelp.classList.toggle("is-invalid", !personEditions.length);
 }
 
@@ -1929,9 +1978,9 @@ function syncSubjectControls() {
   const groups = editionSubjects.length ? [...new Set(editionSubjects.flatMap((item) => item.groups || []))] : competitionOptions.groups || [];
   const languageValue = languageSelect.value;
   const groupValue = groupSelect.value;
-  fillSelect(languageSelect, "全部语言", languages);
+  fillLanguageSelect(languageSelect);
   fillSelect(groupSelect, "全部组别", groups);
-  setCompetitionSelection(languageSelect, languageValue, languages);
+  languageSelect.value = personLanguage(languageValue);
   setCompetitionSelection(groupSelect, groupValue, groups);
 }
 
@@ -2145,7 +2194,7 @@ function personSearchParams(page = currentPage("person")) {
   if (schoolInput.value.trim()) params.set("school", schoolInput.value.trim());
   if (personProvinceValue.value) params.set("province", personProvinceValue.value);
   params.set("editions", personEditions.length === availablePersonEditions().length ? "all" : personEditions.join(","));
-  if (personLanguageSelect.value) params.set("language", personLanguageSelect.value);
+  params.set("language", personLanguage(personLanguageSelect.value));
   if (personGroups !== null) params.set("group", personGroups.join(","));
   addPageToUrl(params, page);
   return params;
@@ -2200,6 +2249,10 @@ async function runSearch(push = true) {
   }
 }
 
+function personRankCells(item) {
+  return `<td>${escapeHtml(item.group || "—")}</td><td>${escapeHtml(item.rankingStage || "—")}</td><td>${Number(item.bestRank || 0) || "—"}</td>`;
+}
+
 function renderResults(items, offset = 0) {
   resultsBody.innerHTML = "";
   if (!items.length) {
@@ -2212,28 +2265,34 @@ function renderResults(items, offset = 0) {
       const cells = columns.map(([key]) => `<td>${Number(item[key] || 0)}</td>`).join("");
       return `<tr>
         <td>${offset + index + 1}</td>
-        <td><a href="/contestants/${encodeURIComponent(item.id)}" data-person="${escapeHtml(item.id)}">${nameWithBadges(item)}</a></td>
+        <td><a href="${personUrl(item.id)}" data-person="${escapeHtml(item.id)}">${nameWithBadges(item)}</a></td>
         <td>${escapeHtml(item.school)}</td>
+        ${personRankCells(item)}
         ${cells}
       </tr>`;
     })
     .join("");
 }
 
-async function runCompetitionSearch(push = true) {
-  state.mode = "competition";
-  syncSearchInputKey("competition");
-  const page = currentPage("competition");
+function competitionSearchParams(page = currentPage("competition")) {
   const params = new URLSearchParams();
   params.set("mode", "competition");
   if (scopeSelect.value) params.set("scope", scopeSelect.value);
   if (scopeSelect.value === "provincial" && provinceValue.value) params.set("province", provinceValue.value);
   params.set("edition", editionSelect.value || "all");
-  if (languageSelect.value) params.set("language", languageSelect.value);
+  params.set("language", personLanguage(languageSelect.value));
   if (groupSelect.value) params.set("group", groupSelect.value);
   if (competitionSchool.value.trim()) params.set("school", competitionSchool.value.trim());
   if (competitionKeyword.value.trim()) params.set("q", competitionKeyword.value.trim());
   addPageToUrl(params, page);
+  return params;
+}
+
+async function runCompetitionSearch(push = true) {
+  state.mode = "competition";
+  syncSearchInputKey("competition");
+  const page = currentPage("competition");
+  const params = competitionSearchParams(page);
   const requestKey = searchRequestKey("competition", params, page);
   if (isRepeatedSearchRequest("competition", requestKey)) {
     restoreCachedPagination("competition");
@@ -2260,6 +2319,7 @@ async function runCompetitionSearch(push = true) {
   let completed = false;
   try {
     const payload = await dataProvider.competition(apiParams(params, page), page);
+    if (activeSearchRequestKeys.competition !== requestKey || state.mode !== "competition") return;
     if (!ensurePageInRange("competition", payload.total, runCompetitionSearch)) return;
     renderCompetition(payload.items || []);
     updatePagination("competition", payload.total);
@@ -2299,7 +2359,7 @@ function renderCompetition(items) {
       <td>${escapeHtml(item.region || item.province)}</td>
       <td>${Number(item.rank || 0)}</td>
       <td><a href="${schoolUrl(item.school)}" data-school="${escapeHtml(item.school)}">${escapeHtml(item.school)}</a></td>
-      <td><a href="/contestants/${encodeURIComponent(item.contestantId)}" data-person="${escapeHtml(item.contestantId)}">${nameWithBadges(item)}</a></td>
+      <td><a href="${personUrl(item.contestantId)}" data-person="${escapeHtml(item.contestantId)}">${nameWithBadges(item)}</a></td>
       <td>${escapeHtml(item.subject)}</td>
       <td>${escapeHtml(item.award)}</td>
     </tr>`)
@@ -2311,6 +2371,7 @@ async function runSchoolSearch(push = true) {
   const page = currentPage("school");
   const params = new URLSearchParams();
   params.set("mode", "school");
+  params.set("language", selectedLanguage);
   const q = schoolRankInput.value.trim();
   syncSearchInputKey("school");
   if (q) params.set("q", q);
@@ -2327,6 +2388,7 @@ async function runSchoolSearch(push = true) {
   let completed = false;
   try {
     const payload = await dataProvider.schools(apiParams(params, page), page);
+    if (activeSearchRequestKeys.school !== requestKey || state.mode !== "school") return;
     if (!ensurePageInRange("school", payload.total, runSchoolSearch)) return;
     renderSchools(payload.items || [], (page - 1) * PAGE_SIZE);
     updatePagination("school", payload.total);
@@ -2362,8 +2424,10 @@ function renderSchools(items, offset = 0) {
 }
 
 async function showDetail(id, push = true) {
+  const requestVersion = ++detailRequestVersion;
+  state.currentPersonId = id;
   const returnTo = push ? currentRouteTarget() : null;
-  detailReturnTarget = returnTo;
+  detailReturnTarget = returnTo || (!push ? detailReturnTarget : null);
   updateNav("person");
   showOnly("detail");
   document.querySelector("#detail-name").textContent = "";
@@ -2371,10 +2435,11 @@ async function showDetail(id, push = true) {
   document.querySelector("#detail-stats").innerHTML = "";
   document.querySelector("#detail-body").innerHTML = "";
   try {
-    const payload = await dataProvider.contestant(id);
+    const payload = await dataProvider.contestant(id, selectedLanguage);
+    if (requestVersion !== detailRequestVersion || views.detail.hidden) return;
     renderDetail(payload);
     if (push) {
-      history.pushState({ view: "detail", id, returnTo }, "", `/contestants/${encodeURIComponent(id)}`);
+      history.pushState({ view: "detail", id, returnTo }, "", personUrl(id));
     }
   } catch {
     document.querySelector("#detail-name").textContent = "未找到";
@@ -2401,6 +2466,7 @@ function renderDetail(payload) {
 }
 
 async function showSchoolDetail(school, push = true) {
+  const requestVersion = ++detailRequestVersion;
   state.currentSchool = school;
   updateNav("school");
   showOnly("schoolDetail");
@@ -2413,13 +2479,14 @@ async function showSchoolDetail(school, push = true) {
   hidePagination("schoolDetail");
   const page = currentPage("schoolDetail");
   try {
-    const payload = await dataProvider.schoolDetail(school, page);
+    const payload = await dataProvider.schoolDetail(school, page, selectedLanguage);
+    if (requestVersion !== detailRequestVersion || views.schoolDetail.hidden) return;
     if (!ensurePageInRange("schoolDetail", payload.total, () => showSchoolDetail(school, false))) return;
     renderSchoolDetail(payload, (page - 1) * PAGE_SIZE);
     updatePagination("schoolDetail", payload.total);
     if (push) {
       const url = schoolUrl(payload.school.school);
-      history.pushState({ view: "schoolDetail", school: payload.school.school }, "", page > 1 ? `${url}?page=${page}` : url);
+      history.pushState({ view: "schoolDetail", school: payload.school.school }, "", page > 1 ? `${url}&page=${page}` : url);
     }
   } catch {
     schoolDetailName.textContent = "未找到";
@@ -2445,7 +2512,8 @@ function renderSchoolDetail(payload, offset = 0) {
       const cells = columns.map(([key]) => `<td>${Number(item[key] || 0)}</td>`).join("");
       return `<tr>
         <td>${offset + index + 1}</td>
-        <td><a href="/contestants/${encodeURIComponent(item.id)}" data-person="${escapeHtml(item.id)}">${nameWithBadges(item)}</a></td>
+        <td><a href="${personUrl(item.id)}" data-person="${escapeHtml(item.id)}">${nameWithBadges(item)}</a></td>
+        ${personRankCells(item)}
         ${cells}
       </tr>`;
     })
@@ -2463,6 +2531,8 @@ function reserveQuerySlot() {
 }
 
 function hydrateFromUrl() {
+  const routeParams = new URLSearchParams(window.location.search);
+  syncLanguage(routeParams.get("language"));
   const path = window.location.pathname;
   if (path.startsWith("/contestants/")) {
     detailReturnTarget = history.state?.returnTo || null;
@@ -2487,7 +2557,7 @@ function hydrateFromUrl() {
   selectPersonProvince(mode === "person" ? params.get("province") || "" : "");
   personEditions = (parsePersonEditions(mode === "person" ? params : new URLSearchParams()) || availablePersonEditions())
     .filter((edition) => availablePersonEditions().includes(edition));
-  personLanguageSelect.value = mode === "person" ? params.get("language") || "" : "";
+  personLanguageSelect.value = selectedLanguage;
   personGroups = mode === "person" ? parsePersonGroups(params) : null;
   syncPersonEditionButton();
   renderPersonGroupOptions();
@@ -2500,7 +2570,7 @@ function hydrateFromUrl() {
   const selectedEditions = filterValues(editionValue);
   setCompetitionSelection(editionSelect, editionValue, availablePersonEditions(), `第 ${selectedEditions.join("、")} 届`);
   syncSubjectControls();
-  setCompetitionSelection(languageSelect, params.get("language"), competitionOptions.languages || []);
+  languageSelect.value = selectedLanguage;
   setCompetitionSelection(groupSelect, params.get("group"), competitionOptions.groups || []);
   competitionSchool.value = params.get("school") || "";
   competitionKeyword.value = mode === "competition" ? params.get("q") || "" : "";
@@ -2527,8 +2597,9 @@ window.addEventListener("resize", positionHomeCompetitionMenu);
 window.addEventListener("scroll", positionHomeCompetitionMenu, true);
 homeCompetitionForm.addEventListener("change", (event) => {
   const input = event.target;
-  if (!input.matches('input[type="checkbox"]')) return;
-  if (["language", "group"].includes(input.name)) {
+  if (!input.matches('input[type="checkbox"], input[type="radio"]')) return;
+  if (input.name === "language") { syncLanguage(input.value); return; }
+  if (input.name === "group") {
     const choices = [...homeCompetitionForm.querySelectorAll(`input[name="${input.name}"]`)];
     if (input.checked) choices.filter((choice) => input.value ? !choice.value : choice.value).forEach((choice) => { choice.checked = false; });
     if (!choices.some((choice) => choice.checked)) choices.find((choice) => !choice.value).checked = true;
@@ -2650,10 +2721,8 @@ personEditionMenu.addEventListener("keydown", (event) => {
     personEditionButton.focus();
   }
 });
-personLanguageSelect.addEventListener("change", () => {
-  resetPage("person");
-  runSearch();
-});
+personLanguageSelect.addEventListener("change", () => changeLanguage(personLanguageSelect.value));
+globalLanguageSelect.addEventListener("change", () => changeLanguage(globalLanguageSelect.value));
 
 personGroupButton.addEventListener("click", () => {
   closePersonEditionMenu();
@@ -2771,9 +2840,7 @@ editionSelect.addEventListener("change", () => {
   resetPage("competition");
   syncSubjectControls();
 });
-languageSelect.addEventListener("change", () => {
-  resetPage("competition");
-});
+languageSelect.addEventListener("change", () => changeLanguage(languageSelect.value));
 groupSelect.addEventListener("change", () => {
   resetPage("competition");
 });
@@ -2820,9 +2887,10 @@ async function init() {
     provinceOptions = [];
     fillSelect(scopeSelect, "省赛 / 国赛", [], true);
     fillSelect(editionSelect, "全部届次", [], true);
-    fillSelect(languageSelect, "全部语言", []);
+    fillLanguageSelect(languageSelect);
     fillSelect(groupSelect, "全部组别", []);
-    fillSelect(personLanguageSelect, "全部语言", []);
+    fillLanguageSelect(personLanguageSelect);
+    fillLanguageSelect(globalLanguageSelect);
     renderPersonEditionOptions();
     selectPersonProvince("");
     syncProvinceControl();

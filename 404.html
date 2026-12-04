@@ -18,7 +18,7 @@
         document.documentElement.dataset.theme = theme;
       })();
     </script>
-    <link rel="stylesheet" href="/styles.css?v=20261204-clean-copy">
+    <link rel="stylesheet" href="/styles.css?v=20261204-language-ranks">
   </head>
   <body>
     <header class="site-header">
@@ -33,6 +33,7 @@
         <a class="nav-link" href="/?mode=school" data-mode="school">学校</a>
         <a class="nav-link" href="/training/">备赛题单</a>
       </nav>
+      <label class="global-language"><span>语言</span><select id="global-language-select" aria-label="成绩语言" required><option value="C/C++">C/C++</option><option value="Java">Java</option><option value="Python">Python</option></select></label>
       <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换到深色主题">深色</button>
     </header>
 
@@ -84,7 +85,7 @@
               <select id="home-scope" name="scope" aria-label="首页比赛赛段"><option value="national">全国总决赛</option><option value="provincial">省赛</option></select>
               <select id="home-province" name="province" aria-label="首页比赛省份" hidden disabled><option value="">选择省份</option></select>
               <details class="home-competition-picker" id="home-competition-picker">
-                <summary><span id="home-competition-summary">第 17 届 · 全部语言 · 全部组别</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
+                <summary><span id="home-competition-summary">第 17 届 · C/C++ · 全部组别</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
                 <div class="home-competition-menu">
                   <div class="home-picker-heading"><strong>选择比赛条件</strong></div>
                   <fieldset><legend>比赛届数</legend><div class="home-edition-shortcuts"><button type="button" data-home-editions="latest">第 17 届</button><button type="button" data-home-editions="recent">第 15–17 届</button><button type="button" data-home-editions="all">全选</button></div><div class="home-choice-grid home-edition-choices" id="home-edition-choices"></div></fieldset>
@@ -178,7 +179,7 @@
                 <button class="person-edition-apply" type="button" data-editions="apply">应用筛选</button>
               </div>
             </div></div>
-            <label class="filter-field"><span>比赛语言</span><select id="person-language-select" aria-label="选手比赛语言"><option value="">全部语言</option></select></label>
+            <label class="filter-field"><span>比赛语言</span><select id="person-language-select" aria-label="选手比赛语言" required><option value="C/C++">C/C++</option><option value="Java">Java</option><option value="Python">Python</option></select></label>
             <div class="filter-field"><span>比赛组别</span><div class="person-edition-filter" id="person-group-filter">
               <button class="person-edition-button" id="person-group-button" type="button" aria-expanded="false" aria-controls="person-group-menu" aria-label="筛选比赛组别">
                 <span>全部组别</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
@@ -189,7 +190,7 @@
                 <button class="person-edition-apply" type="button" data-person-groups="apply">应用筛选</button>
               </div>
             </div></div>
-            <div class="filter-actions"><p class="person-filter-help" id="person-filter-help" aria-live="polite">个人详情展示历届记录。</p><button type="submit">查询选手</button></div>
+            <div class="filter-actions"><p class="person-filter-help" id="person-filter-help" aria-live="polite">按赛段、组别、名次排序；个人详情展示当前语言的历届记录。</p><button type="submit">查询选手</button></div>
           </div>
           <div class="competition-grid" id="competition-controls" hidden>
             <select id="scope-select" aria-label="赛段">
@@ -201,7 +202,7 @@
               <div class="combo-menu" id="province-menu" role="listbox" hidden></div>
             </div>
             <select id="edition-select"></select>
-            <select id="language-select"></select>
+            <select id="language-select" aria-label="比赛语言" required></select>
             <select id="group-select"></select>
             <input id="competition-school" autocomplete="off" placeholder="学校">
             <input id="competition-keyword" autocomplete="off" placeholder="关键字：姓名">
@@ -216,6 +217,9 @@
                 <th>#</th>
                 <th>姓名</th>
                 <th>学校</th>
+                <th>组别</th>
+                <th>赛段</th>
+                <th>名次</th>
                 <th>国一</th>
                 <th>国二</th>
                 <th>国三</th>
@@ -368,6 +372,9 @@
               <tr>
                 <th>#</th>
                 <th>姓名</th>
+                <th>组别</th>
+                <th>赛段</th>
+                <th>名次</th>
                 <th>国一</th>
                 <th>国二</th>
                 <th>国三</th>
@@ -393,6 +400,6 @@
         </div>
       </section>
     </main>
-    <script src="/app.js?v=20261204-clean-copy"></script>
+    <script src="/app.js?v=20261204-language-ranks"></script>
   </body>
 </html>
