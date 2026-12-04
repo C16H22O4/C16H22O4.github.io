@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>蓝桥杯省一备赛题单 · 蓝桥杯 Finder</title>
+    <meta name="description" content="蓝桥杯省一备赛题单：6 份语法基础、6 份算法专题和 1 份综合练习，全部题单与 B 站讲解视频免费开放。">
+    <link rel="icon" href="/logo.png">
+    <link rel="canonical" href="https://lqbfinder.site/training/">
+    <script>
+      (() => {
+        let stored = "";
+        try { stored = window.localStorage.getItem("lanqiao-theme"); } catch {}
+        document.documentElement.dataset.theme = stored === "dark" ? "dark" : "light";
+      })();
+    </script>
+    <link rel="stylesheet" href="/styles.css?v=20261204-training">
+    <link rel="stylesheet" href="/training/training.css?v=20261204-training">
+    <script src="/training/training.js?v=20261204-training" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand-link" href="/"><img class="brand-logo" src="/logo.png" alt=""><span>蓝桥杯 Finder</span></a>
+      <nav class="main-nav" aria-label="主导航">
+        <a class="nav-link" href="/">首页</a>
+        <a class="nav-link" href="/?mode=competition">比赛</a>
+        <a class="nav-link" href="/?mode=person">选手</a>
+        <a class="nav-link" href="/?mode=school">学校</a>
+        <a class="nav-link is-active" href="/training/" aria-current="page">备赛题单</a>
+      </nav>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换到深色主题">深色</button>
+    </header>
+
+    <main class="training-shell">
+      <nav class="training-breadcrumb" aria-label="当前位置"><a href="/">首页</a><span aria-hidden="true">/</span><span aria-current="page">备赛题单</span></nav>
+      <header class="training-intro">
+        <div class="training-intro-copy">
+          <div class="training-kicker"><span class="training-free">免费开放</span><span>蓝桥杯 · 软件类个人赛</span></div>
+          <h1>蓝桥杯省一备赛题单</h1>
+          <p>为冲刺省一准备的一套练习路线。<br>从语法起步，逐个练熟算法，再用综合题检验掌握情况。</p>
+        </div>
+        <div class="training-total"><div><strong>13</strong><span>份题单</span></div><p>6 份语法 · 6 份算法 · 1 份综合</p></div>
+      </header>
+
+      <aside class="training-video" aria-label="免费讲解视频">
+        <span class="training-video-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="15" rx="3"/><path d="m8 2 4 4 4-4M8 12v3m8-3v3"/></svg></span>
+        <div><strong>题单与 B 站全部讲解视频，均免费</strong><p>整理与讲解：yeVegetable。先独立尝试，再结合视频复盘。</p></div>
+        <a href="https://space.bilibili.com/182121317" target="_blank" rel="noopener noreferrer">去 B 站看讲解 <span aria-hidden="true">↗</span></a>
+      </aside>
+
+      <nav class="training-jump" aria-label="题单分类">
+        <a href="#syntax">语法基础 <span>06</span></a>
+        <a href="#algorithms">省一算法 <span>06</span></a>
+        <a href="#practice">综合练习 <span>01</span></a>
+        <span class="training-jump-note">按顺序学习，也可以直接补练薄弱专题</span>
+      </nav>
+
+        <section class="training-section" id="syntax" aria-labelledby="syntax-title">
+          <div class="training-section-head">
+            <div class="training-section-number" aria-hidden="true">01</div>
+            <div><h2 id="syntax-title">语法基础<span class="training-section-count">6 份题单</span></h2><p>先把程序写顺</p></div>
+          </div>
+          <p class="training-section-intro">从输入输出开始，逐步掌握循环、数组和函数。刚接触编程，可以按下面的顺序练习。</p>
+          <div class="training-grid">
+              <a class="training-card" href="https://www.luogu.com.cn/training/100" target="_blank" rel="noopener noreferrer" aria-label="顺序结构，在新标签页打开洛谷题单 100">
+                <div class="training-card-top"><span class="training-id">#100</span><span class="training-order">练习 01</span></div>
+                <div class="training-card-heading"><h3>顺序结构</h3><span class="training-card-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+                <p>从第一行输入到最后一行输出，练习把计算步骤写成程序。</p>
+                <div class="training-card-bottom"><div class="training-tags"><span>输入输出</span><span>表达式</span><span>基础运算</span></div><span class="training-open">洛谷题单 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+              </a>
+              <a class="training-card" href="https://www.luogu.com.cn/training/101" target="_blank" rel="noopener noreferrer" aria-label="分支结构，在新标签页打开洛谷题单 101">
+                <div class="training-card-top"><span class="training-id">#101</span><span class="training-order">练习 02</span></div>
+                <div class="training-card-heading"><h3>分支结构</h3><span class="training-card-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+                <p>练习条件判断，把不同情况分别处理清楚。</p>
+                <div class="training-card-bottom"><div class="training-tags"><span>条件判断</span><span>逻辑运算</span><span>分类讨论</span></div><span class="training-open">洛谷题单 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+              </a>
+              <a class="training-card" href="https://www.luogu.com.cn/training/102" target="_blank" rel="noopener noreferrer" aria-label="循环结构，在新标签页打开洛谷题单 102">
+                <div class="training-card-top"><span class="training-id">#102</span><span class="training-order">练习 03</span></div>
+                <div class="training-card-heading"><h3>循环结构</h3><span class="training-card-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+                <p>用循环完成重复计算，留意循环边界与结束条件。</p>
+                <div class="training-card-bottom"><div class="training-tags"><span>循环控制</span><span>计数统计</span><span>累加计算</span></div><span class="training-open">洛谷题单 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+              </a>
+              <a class="training-card" href="https://www.luogu.com.cn/training/103" target="_blank" rel="noopener noreferrer" aria-label="数组，在新标签页打开洛谷题单 103">
+                <div class="training-card-top"><span class="training-id">#103</span><span class="training-order">练习 04</span></div>
+                <div class="training-card-heading"><h3>数组</h3><span class="training-card-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+                <p>用数组保存和处理一组数据，熟悉下标与遍历。</p>
+                <div class="training-card-bottom"><div class="training-tags"><span>数组存储</span><span>下标访问</span><span>遍历统计</span></div><span class="training-open">洛谷题单 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+              </a>
+              <a class="training-card" href="https://www.luogu.com.cn/training/104" target="_blank" rel="noopener noreferrer" aria-label="字符串，在新标签页打开洛谷题单 104">
+                <div class="training-card-top"><span class="training-id">#104</span><span class="training-order">练习 05</span></div>
+                <div class="training-card-heading"><h3>字符串</h3><span class="training-card-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+                <p>处理字符与文本，练习字符串的读取、遍历和判断。</p>
+                <div class="training-card-bottom"><div class="training-tags"><span>字符处理</span><span>字符串遍历</span><span>文本判断</span></div><span class="training-open">洛谷题单 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+              </a>
+              <a class="training-card" href="https://www.luogu.com.cn/training/105" target="_blank" rel="noopener noreferrer" aria-label="函数与结构体，在新标签页打开洛谷题单 105">
+                <div class="training-card-top"><span class="training-id">#105</span><span class="training-order">练习 06</span></div>
+                <div class="training-card-heading"><h3>函数与结构体</h3><span class="training-card-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+                <p>把重复逻辑拆成函数，用结构体组织相关数据。</p>
+                <div class="training-card-bottom"><div class="training-tags"><span>函数调用</span><span>参数传递</span><span>结构体</span></div><span class="training-open">洛谷题单 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+              </a>
+          </div>
+        </section>
+
+        <section class="training-section" id="algorithms" aria-labelledby="algorithms-title">
+          <div class="training-section-head">
+            <div class="training-section-number" aria-hidden="true">02</div>
+            <div><h2 id="algorithms-title">省一算法专题<span class="training-section-count">6 份题单</span></h2><p>把常用方法练熟</p></div>
+          </div>
+          <p class="training-section-intro">掌握语法后，逐个突破常见算法。做完题再回看讲解，重点复盘思路和边界情况。</p>
+          <div class="training-grid">
+              <a class="training-card" href="https://www.luogu.com.cn/training/107" target="_blank" rel="noopener noreferrer" aria-label="排序，在新标签页打开洛谷题单 107">
+                <div class="training-card-top"><span class="training-id">#107</span><span class="training-order">练习 01</span></div>
+                <div class="training-card-heading"><h3>排序</h3><span class="training-card-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+                <p>练习排序与自定义比较规则，再利用有序性处理问题。</p>
+                <div class="training-card-bottom"><div class="training-tags"><span>排序</span><span>比较规则</span><span>有序性</span></div><span class="training-open">洛谷题单 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+              </a>
+              <a class="training-card" href="https://www.luogu.com.cn/training/969140" target="_blank" rel="noopener noreferrer" aria-label="模拟，在新标签页打开洛谷题单 969140">
+                <div class="training-card-top"><span class="training-id">#969140</span><span class="training-order">练习 02</span></div>
+                <div class="training-card-heading"><h3>模拟</h3><span class="training-card-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+                <p>按题意逐步实现规则，练习状态维护与细节处理。</p>
+                <div class="training-card-bottom"><div class="training-tags"><span>规则实现</span><span>状态维护</span><span>边界处理</span></div><span class="training-open">洛谷题单 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+              </a>
+              <a class="training-card" href="https://www.luogu.com.cn/training/969149" target="_blank" rel="noopener noreferrer" aria-label="枚举，在新标签页打开洛谷题单 969149">
+                <div class="training-card-top"><span class="training-id">#969149</span><span class="training-order">练习 03</span></div>
+                <div class="training-card-heading"><h3>枚举</h3><span class="training-card-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+                <p>明确需要尝试的范围，找到覆盖所有情况的枚举方式。</p>
+                <div class="training-card-bottom"><div class="training-tags"><span>枚举范围</span><span>分类枚举</span><span>复杂度</span></div><span class="training-open">洛谷题单 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+              </a>
+              <a class="training-card" href="https://www.luogu.com.cn/training/969487" target="_blank" rel="noopener noreferrer" aria-label="贪心，在新标签页打开洛谷题单 969487">
+                <div class="training-card-top"><span class="training-id">#969487</span><span class="training-order">练习 04</span></div>
+                <div class="training-card-heading"><h3>贪心</h3><span class="training-card-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+                <p>练习选择策略，思考每一步的局部选择为什么成立。</p>
+                <div class="training-card-bottom"><div class="training-tags"><span>选择策略</span><span>排序结合</span><span>正确性分析</span></div><span class="training-open">洛谷题单 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+              </a>
+              <a class="training-card" href="https://www.luogu.com.cn/training/966994" target="_blank" rel="noopener noreferrer" aria-label="DFS，在新标签页打开洛谷题单 966994">
+                <div class="training-card-top"><span class="training-id">#966994</span><span class="training-order">练习 05</span></div>
+                <div class="training-card-heading"><h3>DFS</h3><span class="training-card-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+                <p>用深度优先搜索探索状态，练习回溯与剪枝。</p>
+                <div class="training-card-bottom"><div class="training-tags"><span>深度优先搜索</span><span>回溯</span><span>剪枝</span></div><span class="training-open">洛谷题单 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+              </a>
+              <a class="training-card" href="https://www.luogu.com.cn/training/1138767" target="_blank" rel="noopener noreferrer" aria-label="前缀和，在新标签页打开洛谷题单 1138767">
+                <div class="training-card-top"><span class="training-id">#1138767</span><span class="training-order">练习 06</span></div>
+                <div class="training-card-heading"><h3>前缀和</h3><span class="training-card-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+                <p>用预处理减少重复计算，练习区间统计与查询。</p>
+                <div class="training-card-bottom"><div class="training-tags"><span>前缀累加</span><span>区间统计</span><span>预处理</span></div><span class="training-open">洛谷题单 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+              </a>
+          </div>
+        </section>
+
+        <section class="training-section" id="practice" aria-labelledby="practice-title">
+          <div class="training-section-head">
+            <div class="training-section-number" aria-hidden="true">03</div>
+            <div><h2 id="practice-title">综合练习<span class="training-section-count">1 份题单</span></h2><p>把知识连起来用</p></div>
+          </div>
+          <p class="training-section-intro">完成专题后再做综合题单，练习独立判断方法，也可以计时完成，再集中复盘。</p>
+          <div class="training-grid training-grid-comprehensive">
+              <a class="training-card" href="https://www.luogu.com.cn/training/743042" target="_blank" rel="noopener noreferrer" aria-label="蓝桥杯综合题单，在新标签页打开洛谷题单 743042">
+                <div class="training-card-top"><span class="training-id">#743042</span><span class="training-order">练习 01</span></div>
+                <div class="training-card-heading"><h3>蓝桥杯综合题单</h3><span class="training-card-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+                <p>不按算法分类提示，练习读题、选择方法与完整实现。遇到卡住的知识点，再回到对应专题补练。</p>
+                <div class="training-card-bottom"><div class="training-tags"><span>综合运用</span><span>独立思考</span><span>赛前自测</span></div><span class="training-open">洛谷题单 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+              </a>
+          </div>
+        </section>
+
+      <footer class="training-footer">
+        <p>题单在洛谷练习，视频在 B 站观看。建议记录错题，隔几天再独立做一遍。</p>
+        <a href="/">返回获奖查询 <span aria-hidden="true">→</span></a>
+      </footer>
+    </main>
+  </body>
+</html>

@@ -1178,6 +1178,27 @@ a:hover {
 .person-group-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .person-filter-help { font-size: 12px; }
 .person-edition-options label { min-height: 38px; }
+.home-training-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 20px;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--link);
+  border-radius: 5px;
+  background: var(--panel);
+  color: var(--text);
+  text-decoration: none;
+}
+.home-training-entry:hover { border-color: var(--link); text-decoration: none; }
+.home-training-label { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+.home-training-free { padding: 1px 7px; border-radius: 3px; background: var(--panel-muted); color: var(--link); }
+.home-training-copy h2 { margin: 8px 0 6px; font-size: 20px; font-weight: 600; }
+.home-training-copy p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.8; }
+.home-training-action { display: inline-flex; align-items: center; gap: 20px; flex-shrink: 0; color: var(--link); font-size: 14px; font-weight: 600; }
+.home-training-action > span { font-size: 22px; font-weight: 400; }
 button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 tr:hover { background: var(--menu-hover); }
 @media (max-width: 1000px) {
@@ -1198,6 +1219,9 @@ tr:hover { background: var(--menu-hover); }
   .home-competition-fields > select, .home-competition-submit { height: 44px; }
   .home-competition-picker > summary { min-height: 44px; }
   .home-footer { font-size: 11px; }
+  .home-training-entry { align-items: flex-start; flex-direction: column; gap: 14px; padding: 20px; }
+  .home-training-copy h2 { font-size: 18px; }
+  .home-training-action { gap: 14px; font-size: 13px; }
   .panel-head { padding: 16px; gap: 5px; }
   h1 { font-size: 20px; }
   .meta-line { font-size: 12px; }

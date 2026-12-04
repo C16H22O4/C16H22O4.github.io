@@ -18,7 +18,7 @@
         document.documentElement.dataset.theme = theme;
       })();
     </script>
-    <link rel="stylesheet" href="/styles.css?v=20261204-query-refresh">
+    <link rel="stylesheet" href="/styles.css?v=20261204-training">
   </head>
   <body>
     <header class="site-header">
@@ -31,6 +31,7 @@
         <a class="nav-link" href="/?mode=competition" data-mode="competition">比赛</a>
         <a class="nav-link" href="/?mode=person" data-mode="person">选手</a>
         <a class="nav-link" href="/?mode=school" data-mode="school">学校</a>
+        <a class="nav-link" href="/training/">备赛题单</a>
       </nav>
       <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换到深色主题">深色</button>
     </header>
@@ -97,6 +98,15 @@
             </div>
           </form>
         </div>
+
+        <a class="home-training-entry" href="/training/" aria-label="查看蓝桥杯省一备赛题单，题单与讲解视频免费">
+          <div class="home-training-copy">
+            <div class="home-training-label"><span>备赛资料</span><span class="home-training-free">免费开放</span></div>
+            <h2>蓝桥杯省一备赛题单</h2>
+            <p>从语法基础到算法专题，再到综合练习。13 份题单，配套 B 站讲解视频免费。</p>
+          </div>
+          <span class="home-training-action">查看题单 <span aria-hidden="true">→</span></span>
+        </a>
 
         <section class="promo-carousel" id="home-promo" aria-roledescription="轮播" aria-label="推荐内容">
           <div class="promo-track" id="promo-track" tabindex="0" aria-label="左右滑动查看推荐">
@@ -382,6 +392,6 @@
         </div>
       </section>
     </main>
-    <script src="/app.js?v=20261204-query-refresh"></script>
+    <script src="/app.js?v=20261204-training"></script>
   </body>
 </html>
