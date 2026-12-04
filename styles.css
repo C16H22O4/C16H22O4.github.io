@@ -342,7 +342,6 @@ html[data-theme="dark"] .home-view { --home-accent: #7dd3e3; --home-accent-soft:
 html[data-theme="dark"] .home-school-icon { color: #e3c695; background: #342d23; }
 html[data-theme="dark"] .home-competition-icon { color: #c4b5fd; background: #302943; }
 .home-card-heading h2 { margin: 0; color: var(--text); font-size: 17px; font-weight: 600; }
-.home-card-heading p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
 .home-card-number { align-self: flex-start; margin-left: auto; color: var(--line-strong); font-family: Consolas, monospace; font-size: 12px; padding-top: 2px; }
 .home-search-field { display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--input-bg); transition: border-color .2s, box-shadow .2s; }
 .home-search-field:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px var(--focus-ring); }
@@ -380,13 +379,11 @@ html[data-theme="dark"] .home-competition-icon { color: #c4b5fd; background: #30
 .home-picker-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
 .home-picker-footer span { color: var(--muted); font-size: 11px; }
 .home-picker-footer span.is-invalid { color: var(--danger); }
-.home-picker-footer button { height: 36px; min-width: 70px; padding: 0 16px; font-size: 13px; }
+.home-picker-footer button { margin-left: auto; height: 36px; min-width: 70px; padding: 0 16px; font-size: 13px; }
 .home-competition-submit { height: 44px; padding: 0 22px; border-radius: 4px; background: var(--button); color: var(--button-text); font-size: 14px; white-space: nowrap; }
 .home-competition-submit span { margin-left: 20px; font-size: 18px; }
 .home-competition-submit:hover { background: var(--button-hover); }
 .home-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 22px 2px 4px; font-size: 12px; color: var(--muted); }
-.home-footer p { margin: 0; }
-.home-footer > div { display: flex; gap: 20px; flex-wrap: wrap; }
 .home-community strong { font-weight: 500; color: var(--copy); }
 .home-data-note::before { content: ''; display: inline-block; margin-right: 6px; width: 5px; height: 5px; vertical-align: 2px; border-radius: 50%; background: #bc9774; }
 @media (prefers-reduced-motion: reduce) { .promo-track { scroll-behavior: auto; } }
@@ -437,12 +434,6 @@ h1 {
   font-weight: 600;
 }
 
-.meta-line {
-  color: var(--muted);
-  font-size: 14px;
-  min-height: 20px;
-  text-align: right;
-}
 
 .search-grid,
 .competition-grid,
@@ -1071,7 +1062,6 @@ a:hover {
   .home-query-card { padding: 20px; border-radius: 14px; }
   .home-card-heading { margin-bottom: 17px; }
   .home-card-heading h2 { font-size: 16px; }
-  .home-card-heading p { font-size: 11px; }
   .home-search-field input { font-size: 16px; }
   .home-competition-fields { flex-wrap: wrap; gap: 10px; }
   .home-competition-fields > select { min-width: 0; flex: 1; height: 48px; font-size: 14px; }
@@ -1082,7 +1072,6 @@ a:hover {
   .home-edition-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .home-competition-menu { padding: 16px; }
   .home-footer { padding: 18px 4px 10px; font-size: 10px; line-height: 1.8; }
-  .home-footer > div { gap: 8px 18px; }
 
   .panel-head {
     align-items: flex-start;
@@ -1095,9 +1084,6 @@ a:hover {
     font-size: 24px;
   }
 
-  .meta-line {
-    text-align: left;
-  }
 
   .search-grid,
   .school-grid {
@@ -1217,9 +1203,7 @@ a:hover {
   text-decoration: none;
 }
 .home-training-entry:hover { border-color: var(--link); text-decoration: none; }
-.home-training-label { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
-.home-training-free { padding: 1px 7px; border-radius: 3px; background: var(--panel-muted); color: var(--link); }
-.home-training-copy h2 { margin: 8px 0 6px; font-size: 20px; font-weight: 600; }
+.home-training-copy h2 { margin: 0 0 6px; font-size: 20px; font-weight: 600; }
 .home-training-copy p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.8; }
 .home-training-action { display: inline-flex; align-items: center; gap: 20px; flex-shrink: 0; color: var(--link); font-size: 14px; font-weight: 600; }
 .home-training-action > span { font-size: 22px; font-weight: 400; }
@@ -1265,7 +1249,7 @@ tr:hover { background: var(--menu-hover); }
   .contest-banner-action { grid-column: 2; padding: 11px 12px; gap: 7px; font-size: 12px; }
   .panel-head { padding: 16px; gap: 5px; }
   h1 { font-size: 20px; }
-  .meta-line { font-size: 12px; }
+
   .search-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px; gap: 14px 12px; }
   .search-grid > .filter-field:nth-child(3), .search-grid > .filter-field:nth-child(6) { grid-column: 1 / -1; }
   .filter-actions { flex-wrap: wrap; gap: 12px; }

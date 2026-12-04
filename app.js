@@ -87,8 +87,6 @@ const languageSelect = document.querySelector("#language-select");
 const groupSelect = document.querySelector("#group-select");
 const competitionSchool = document.querySelector("#competition-school");
 const competitionKeyword = document.querySelector("#competition-keyword");
-const metaLine = document.querySelector("#meta-line");
-const schoolMetaLine = document.querySelector("#school-meta-line");
 const schoolRankInput = document.querySelector("#school-rank-input");
 const schoolTableWrap = document.querySelector("#school-table-wrap");
 const schoolBody = document.querySelector("#school-body");
@@ -99,7 +97,6 @@ const schoolDetailEmpty = document.querySelector("#school-detail-empty");
 const schoolDetailName = document.querySelector("#school-detail-name");
 const schoolDetailMeta = document.querySelector("#school-detail-meta");
 const schoolDetailStats = document.querySelector("#school-detail-stats");
-const homeDataSummary = document.querySelector("#home-data-summary");
 const homePersonForm = document.querySelector("#home-person-form");
 const homeSchoolForm = document.querySelector("#home-school-form");
 const homeCompetitionForm = document.querySelector("#home-competition-form");
@@ -1665,26 +1662,6 @@ function schoolUrl(school) {
   return `/schools/${encodeURIComponent(school)}`;
 }
 
-async function loadMeta() {
-  try {
-    const meta = await dataProvider.meta();
-    metaLine.textContent = `${formatInt(meta.contestantCount)} 位选手 · ${formatInt(meta.recordCount)} 条记录`;
-    schoolMetaLine.textContent = `${formatInt(meta.schoolCount)} 所学校`;
-  } catch {
-    metaLine.textContent = "";
-    schoolMetaLine.textContent = "";
-  }
-}
-
-async function loadHome() {
-  try {
-    const meta = await dataProvider.meta();
-    homeDataSummary.textContent = `${formatInt(meta.recordCount)} 条获奖记录 · ${formatInt(meta.contestantCount)} 位选手 · ${formatInt(meta.schoolCount)} 所学校`;
-  } catch {
-    homeDataSummary.textContent = "蓝桥杯软件赛 · 历届获奖数据";
-  }
-}
-
 function openHomeQuery(mode, values) {
   homeCompetitionPicker.open = false;
   const params = homeQueryParams(mode, values);
@@ -1725,7 +1702,8 @@ function syncHomeCompetitionSummary() {
     groups.length > 1 ? `${groups.length} 个组别` : groups[0] || "全部组别",
   ].join(" · ");
   const hint = document.querySelector("#home-competition-hint");
-  hint.textContent = editions.length ? `已选 ${editions.length} 届 · 语言和组别均可多选` : "请至少选择一届比赛";
+  hint.hidden = Boolean(editions.length);
+  hint.textContent = editions.length ? "" : "请至少选择一届比赛";
   hint.classList.toggle("is-invalid", !editions.length);
 }
 
@@ -1874,7 +1852,7 @@ function syncPersonEditionButton() {
   for (const input of personEditionOptions.querySelectorAll("input")) {
     input.checked = personEditions.includes(Number(input.value));
   }
-  personFilterHelp.textContent = personEditions.length ? "按所选届数、语言和组别统计；个人详情显示完整记录。" : "请至少选择一届比赛。";
+  personFilterHelp.textContent = personEditions.length ? "个人详情展示历届记录。" : "请至少选择一届比赛。";
   personFilterHelp.classList.toggle("is-invalid", !personEditions.length);
 }
 
@@ -2138,7 +2116,6 @@ function navigate(mode, push = true) {
   hideOtherSearchPagination(mode);
   if (mode === "home") {
     showOnly("home");
-    loadHome();
   } else if (mode === "school") {
     showOnly("school");
     runSchoolSearch(false);
@@ -2837,7 +2814,7 @@ async function init() {
   bindPager("schoolDetail");
   try {
     dataProvider = await createDataProvider();
-    await Promise.all([loadMeta(), loadCompetitionOptions()]);
+    await loadCompetitionOptions();
   } catch {
     competitionOptions = { languages: [], groups: [], subjectsByEdition: {} };
     provinceOptions = [];

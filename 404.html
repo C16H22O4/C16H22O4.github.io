@@ -18,7 +18,7 @@
         document.documentElement.dataset.theme = theme;
       })();
     </script>
-    <link rel="stylesheet" href="/styles.css?v=20261204-contest-practice">
+    <link rel="stylesheet" href="/styles.css?v=20261204-clean-copy">
   </head>
   <body>
     <header class="site-header">
@@ -40,46 +40,45 @@
       <section id="startup-loading" class="startup-loading" aria-live="polite">
         <div class="loading-spinner" aria-hidden="true"></div>
         <h1>正在加载</h1>
-        <p>正在恢复当前页面</p>
       </section>
 
       <section id="home-view" class="home-view" hidden>
         <div class="home-intro">
           <h1>蓝桥杯获奖查询</h1>
-          <p>软件类个人赛 · 按选手、学校或比赛查阅获奖记录</p>
+          <p>软件类个人赛获奖记录</p>
         </div>
 
         <div class="home-query-grid">
           <form class="home-query-card" id="home-person-form" action="/" method="get">
             <input type="hidden" name="mode" value="person">
             <div class="home-card-heading">
-              <div><h2><label for="home-person-input">选手</label></h2><p>按姓名、拼音或首字母查询</p></div>
+              <div><h2><label for="home-person-input">选手</label></h2></div>
             </div>
             <div class="home-search-field">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
               <input id="home-person-input" name="q" type="search" placeholder="输入姓名 / 拼音 / 首字母" autocomplete="off">
               <button type="submit" aria-label="搜索选手">查询</button>
             </div>
-            <p class="home-card-hint">默认第 17 届 · 全部语言 · 全部组别</p>
+            <p class="home-card-hint">默认第 17 届</p>
           </form>
 
           <form class="home-query-card" id="home-school-form" action="/" method="get">
             <input type="hidden" name="mode" value="school">
             <div class="home-card-heading">
-              <div><h2><label for="home-school-input">学校</label></h2><p>查看学校的历届获奖汇总</p></div>
+              <div><h2><label for="home-school-input">学校</label></h2></div>
             </div>
             <div class="home-search-field">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
               <input id="home-school-input" name="q" type="search" placeholder="输入学校名称" autocomplete="off">
               <button type="submit" aria-label="搜索学校">查询</button>
             </div>
-            <p class="home-card-hint">支持校名关键词 · 查看历届获奖汇总</p>
+            <p class="home-card-hint">历届获奖汇总</p>
           </form>
 
           <form class="home-query-card home-competition-card" id="home-competition-form" action="/" method="get">
             <input type="hidden" name="mode" value="competition">
             <div class="home-card-heading">
-              <div><h2>比赛名单</h2><p>按届数、语言和组别查阅</p></div>
+              <div><h2>比赛名单</h2></div>
             </div>
             <div class="home-competition-fields">
               <select id="home-scope" name="scope" aria-label="首页比赛赛段"><option value="national">全国总决赛</option><option value="provincial">省赛</option></select>
@@ -87,11 +86,11 @@
               <details class="home-competition-picker" id="home-competition-picker">
                 <summary><span id="home-competition-summary">第 17 届 · 全部语言 · 全部组别</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
                 <div class="home-competition-menu">
-                  <div class="home-picker-heading"><strong>选择比赛条件</strong><span>可多选</span></div>
+                  <div class="home-picker-heading"><strong>选择比赛条件</strong></div>
                   <fieldset><legend>比赛届数</legend><div class="home-edition-shortcuts"><button type="button" data-home-editions="latest">第 17 届</button><button type="button" data-home-editions="recent">第 15–17 届</button><button type="button" data-home-editions="all">全选</button></div><div class="home-choice-grid home-edition-choices" id="home-edition-choices"></div></fieldset>
                   <fieldset><legend>比赛语言</legend><div class="home-choice-grid" id="home-language-choices"></div></fieldset>
                   <fieldset><legend>比赛组别</legend><div class="home-choice-grid" id="home-group-choices"></div></fieldset>
-                  <div class="home-picker-footer"><span id="home-competition-hint" aria-live="polite">至少选择一届比赛</span><button type="button" id="home-competition-done">确定</button></div>
+                  <div class="home-picker-footer"><span id="home-competition-hint" aria-live="polite" hidden>请至少选择一届比赛</span><button type="button" id="home-competition-done">确定</button></div>
                 </div>
               </details>
               <button class="home-competition-submit" type="submit">查询名单</button>
@@ -101,9 +100,8 @@
 
         <a class="home-training-entry" href="/training/" aria-label="查看蓝桥杯省一备赛题单，题单与视频均免费">
           <div class="home-training-copy">
-            <div class="home-training-label"><span>备赛资料</span><span class="home-training-free">免费开放</span></div>
             <h2>蓝桥杯省一备赛题单</h2>
-            <p>从语法基础到算法专题，再到综合练习。题单免费开放，B 站分享备赛思路与实用信息。</p>
+            <p>语法基础、算法专题与综合练习，全部免费。</p>
           </div>
           <span class="home-training-action">查看题单 <span aria-hidden="true">→</span></span>
         </a>
@@ -113,9 +111,9 @@
             <article class="promo-slide" aria-roledescription="幻灯片" aria-label="B 站备赛频道">
               <div class="promo-symbol" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="m21 10 8 9m15-9-8 9M12 21h40a5 5 0 0 1 5 5v25a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5V26a5 5 0 0 1 5-5Z"/><path d="m19 33 8 3m18-3-8 3M26 45q6 5 12 0"/></svg></div>
               <div class="promo-copy">
-                <span class="promo-kicker">备赛频道</span>
+                <span class="promo-kicker">yeVegetable · B 站</span>
                 <h2>备赛思路与真题实战</h2>
-                <p>yeVegetable · 打破信息差 / 算法入门与部分题单讲解 / 真题讲解与直播挑战满分</p>
+                <p>打破信息差 · 算法入门 · 真题讲解与直播</p>
               </div>
               <a class="promo-link" href="https://space.bilibili.com/182121317" target="_blank" rel="noopener noreferrer">B 站频道 <span aria-hidden="true">↗</span></a>
             </article>
@@ -145,8 +143,7 @@
         </section>
 
         <footer class="home-footer">
-          <p id="home-data-summary">蓝桥杯软件赛 · 历届获奖数据</p>
-          <div><span class="home-data-note">第十六届国赛数据暂缺</span><span class="home-community">交流 QQ 群 <strong>1092799675</strong></span></div>
+          <span class="home-data-note">第十六届国赛数据暂缺</span><span class="home-community">交流 QQ 群 <strong>1092799675</strong></span>
         </footer>
       </section>
 
@@ -157,7 +154,6 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
               <h1 id="search-title">选手查询</h1>
             </div>
-            <div class="meta-line" id="meta-line"></div>
           </div>
           <div class="search-grid" id="person-controls">
             <label class="filter-field"><span>姓名</span><input id="q-input" name="q" autocomplete="off" placeholder="姓名 / 拼音 / 首字母"></label>
@@ -193,7 +189,7 @@
                 <button class="person-edition-apply" type="button" data-person-groups="apply">应用筛选</button>
               </div>
             </div></div>
-            <div class="filter-actions"><p class="person-filter-help" id="person-filter-help" aria-live="polite">按所选届数、语言和组别统计；个人详情显示完整记录。</p><button type="submit">查询选手</button></div>
+            <div class="filter-actions"><p class="person-filter-help" id="person-filter-help" aria-live="polite">个人详情展示历届记录。</p><button type="submit">查询选手</button></div>
           </div>
           <div class="competition-grid" id="competition-controls" hidden>
             <select id="scope-select" aria-label="赛段">
@@ -281,7 +277,6 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18"></path><path d="M5 21V9l7-4 7 4v12"></path><path d="M9 21v-6h6v6"></path></svg>
               <h1>学校排行</h1>
             </div>
-            <div class="meta-line" id="school-meta-line"></div>
           </div>
           <div class="school-grid">
             <input id="school-rank-input" autocomplete="off" placeholder="学校">
@@ -398,6 +393,6 @@
         </div>
       </section>
     </main>
-    <script src="/app.js?v=20261204-training"></script>
+    <script src="/app.js?v=20261204-clean-copy"></script>
   </body>
 </html>

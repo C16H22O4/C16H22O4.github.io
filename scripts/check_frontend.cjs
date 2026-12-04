@@ -203,7 +203,7 @@ vm.runInContext(`
     'schoolDetailStats', 'schoolDetailBody', 'schoolDetailTableWrap', 'schoolDetailEmpty']) context[key] = element();
   vm.runInContext(`
     ${source.slice(source.indexOf('function escapeHtml('), source.indexOf('function pageKey('))}
-    ${source.slice(source.indexOf('function schoolUrl('), source.indexOf('async function loadMeta('))}
+    ${source.slice(source.indexOf('function schoolUrl('), source.indexOf('function openHomeQuery('))}
     ${source.slice(source.indexOf('function setEmpty('), source.indexOf('function showOnly('))}
     ${source.slice(source.indexOf('function renderSchools('), source.indexOf('async function showDetail('))}
     ${source.slice(source.indexOf('function renderSchoolDetail('), source.indexOf('function reserveQuerySlot('))}
