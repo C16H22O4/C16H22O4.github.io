@@ -7,9 +7,11 @@ const root = path.resolve(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'data/manifest.json'), 'utf8'));
 const queries = [
-  ['recent-first-page', 'search', {}],
-  ['recent-name', 'search', { q: '蒋润浩' }],
-  ['recent-school', 'search', { school: '南京理工大学' }],
+  ['default-17-first-page', 'search', {}],
+  ['default-17-name', 'search', { q: '孙涛' }],
+  ['default-17-school', 'search', { school: '南京理工大学' }],
+  ['group-multi', 'search', {group:'大学A组,大学B组'}],
+  ['recent-shortcut', 'search', {editions:'15,16,17'}],
   ['school-ranking', 'schools', { q: '南京理工大学' }],
   ['competition-first-page', 'competition', { scope: 'national', edition: '17', language: 'C/C++', group: '大学B组' }],
   ['competition-name', 'competition', { scope: 'national', edition: '17', language: 'C/C++', group: '大学B组', q: '张' }],
@@ -29,7 +31,7 @@ const queries = [
     });
     vm.runInContext(`
       const PAGE_SIZE = 50;
-      const DEFAULT_PERSON_EDITIONS = [15,16,17];
+      const DEFAULT_PERSON_EDITIONS = [17];
       const STATIC_LOAD_CONCURRENCY = 8;
       const columns = [['nationalFirst'],['nationalSecond'],['nationalThird'],['provincialFirst'],['provincialSecond'],['provincialThird'],['total']];
       let dataProvider;

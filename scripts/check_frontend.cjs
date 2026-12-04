@@ -40,7 +40,8 @@ const context = vm.createContext({
 });
 vm.runInContext(`
   const PAGE_SIZE = 50;
-  const DEFAULT_PERSON_EDITIONS = [15, 16, 17];
+  const DEFAULT_PERSON_EDITIONS = [17];
+  const RECENT_PERSON_EDITIONS = [15, 16, 17];
   const STATIC_LOAD_CONCURRENCY = 8;
   ${source.match(/^const STATIC_DATA_VERSION = .+;$/m)[0]}
   const columns = [['nationalFirst'], ['nationalSecond'], ['nationalThird'],
@@ -115,15 +116,27 @@ vm.runInContext(`
   // the generated edition/language summaries.
   const dict = JSON.parse(fs.readFileSync(path.join(data, 'dict.json'), 'utf8'));
   const languageBySubject = new Map(dict.subjects.map(row => [row[0], row[1]]));
+  const groupBySubject = new Map(dict.subjects.map(row => [row[0], row[2]]));
   const cases = [
-    { editions: undefined, language: '', years: new Set([15, 16, 17]) },
+    { editions: undefined, language: '', years: new Set([17]) },
     { editions: '17', language: 'C/C++', years: new Set([17]) },
     { editions: '15,17', language: 'Python', years: new Set([15, 17]) },
     { editions: 'all', language: 'Java', years: null },
-    { editions: undefined, language: 'C/C++', years: new Set([15, 16, 17]) },
-    { editions: undefined, language: 'Java', years: new Set([15, 16, 17]) },
-    { editions: undefined, language: 'Python', years: new Set([15, 16, 17]) },
+    { editions: undefined, language: 'C/C++', years: new Set([17]) },
+    { editions: undefined, language: 'Java', years: new Set([17]) },
+    { editions: undefined, language: 'Python', years: new Set([17]) },
   ];
+  for (const language of ['', 'C/C++', 'Java', 'Python']) {
+    cases.push({ editions: '15,16,17', language, years: new Set([15,16,17]) });
+  }
+  for (const selection of [
+    { editions: undefined, years: new Set([17]), language: '', groups: ['大学A组'] },
+    { editions: undefined, years: new Set([17]), language: 'C/C++', groups: ['大学A组', '大学B组'] },
+    { editions: '15,16,17', years: new Set([15,16,17]), language: 'Python', groups: ['大学B组', '研究生组'] },
+    { editions: 'all', years: null, language: '', groups: ['本科组', '高职高专组'] },
+    { editions: '17', years: new Set([17]), language: '', groups: [] },
+    { editions: '17', years: new Set([17]), language: 'Java', groups: ['不存在的组别'] },
+  ]) cases.push(selection);
   const expected = cases.map(() => new Map());
   const allMedals = new Map();
   const schoolByPid = new Map();
@@ -148,6 +161,7 @@ vm.runInContext(`
         cases.forEach((selection, i) => {
           if (selection.years && !selection.years.has(edition)) return;
           if (selection.language && selection.language !== languageBySubject.get(subject)) return;
+          if (selection.groups && !selection.groups.includes(groupBySubject.get(subject))) return;
           values[i][medal]++; values[i][6]++;
           if (rank === 1) values[i][7] |= scope === 2 ? 2 : 1;
         });
@@ -217,7 +231,8 @@ vm.runInContext(`
     const selection = cases[i];
     const params = new URLSearchParams({ language: selection.language });
     if (selection.editions !== undefined) params.set('editions', selection.editions);
-    const scope = await provider.personScope(selection.years ? [...selection.years] : null, selection.language);
+    if (selection.groups) params.set('group', selection.groups.join(','));
+    const scope = await provider.personScope(selection.years ? [...selection.years] : null, selection.language, selection.groups || null);
     assert.equal(scope.summaries.size, expected[i].size);
     for (const [row, summary] of scope.summaries) {
       assert.deepEqual(Array.from(summary.slice(1)), expected[i].get(row));
@@ -230,24 +245,26 @@ vm.runInContext(`
     const second = await provider.search(params, 2);
     assert.deepEqual(Array.from(second.items, p => p.pid), sorted.slice(50, 100).map(([pid]) => pid));
     const sample = first.items[0];
+    if (!sample) continue;
     const combined = new URLSearchParams(params);
     combined.set('offset', '0'); combined.set('q', sample.name); combined.set('school', sample.school);
     assert((await provider.search(combined, 1)).items.some(p => p.id === sample.id));
-    console.log(selection.editions || 'default 15,16,17', selection.language || 'all languages', first.total, 'people; all award counts and pagination passed');
+    console.log(selection.editions || 'default 17', selection.language || 'all languages', selection.groups || 'all groups', first.total, 'people; all award counts and pagination passed');
   }
   const aggregate = await provider.personScope(null, '');
   assert.equal(aggregate.summaries.size, allMedals.size);
   for (const [row, summary] of aggregate.summaries) {
     assert.deepEqual(Array.from(summary.slice(1)), allMedals.get(row));
   }
-  const recentIndex = JSON.parse(fs.readFileSync(path.join(data, 'person_filters/index.json'), 'utf8')).recent;
-  if (recentIndex) {
+  const filtersIndex = JSON.parse(fs.readFileSync(path.join(data, 'person_filters/index.json'), 'utf8'));
+  for (const recentIndex of [filtersIndex.latest, filtersIndex.recent]) {
+    const presetCase = language => cases.findIndex(c => !c.groups && c.language === language && c.years && [...c.years].join(',') === recentIndex.editions.join(','));
     const rawPeople = new Map();
     for (const name of fs.readdirSync(path.join(data, 'people'))) {
       for (const row of JSON.parse(fs.readFileSync(path.join(data, 'people', name), 'utf8'))) rawPeople.set(row[0], row);
     }
     for (const [language, preset] of Object.entries(recentIndex.presets)) {
-      const caseIndex = cases.findIndex(c => c.years?.size === 3 && c.language === language);
+      const caseIndex = presetCase(language);
       const sorted = sortExpected(expected[caseIndex]);
       const cards = [];
       for (let shard = 0; shard < Math.ceil(preset.total / preset.shardSize); shard++) {
@@ -261,31 +278,31 @@ vm.runInContext(`
       });
       // Exercise a query spanning a preset-file boundary and the last page.
       for (const offset of [preset.shardSize - 25, Math.max(0, preset.total - 25)]) {
-        const page = await provider.search(new URLSearchParams({ language, offset: String(offset) }), 1);
+        const page = await provider.search(new URLSearchParams({ editions: recentIndex.editions.join(','), language, offset: String(offset) }), 1);
         assert.deepEqual(Array.from(page.items, p => p.rowNo), sorted.slice(offset, offset + 50).map(([row]) => row));
       }
     }
     for (const sid of recentIndex.schools) {
-      const cards = JSON.parse(fs.readFileSync(path.join(data, 'person_filters/recent_schools', `${sid}.json`), 'utf8'));
+      const cards = JSON.parse(fs.readFileSync(path.join(data, 'person_filters', recentIndex.schoolDirectory, `${sid}.json`), 'utf8'));
       for (const card of cards) {
         assert.equal(card[4], sid);
         assert.deepEqual(card.slice(0, 5), rawPeople.get(card[0]).slice(0, 5));
-        assert.deepEqual(card.slice(5, 13), expected[0].get(card[0]));
+        assert.deepEqual(card.slice(5, 13), expected[presetCase('')].get(card[0]));
         recentIndex.languages.forEach((language, i) => {
-          const caseIndex = cases.findIndex(c => c.years?.size === 3 && c.language === language);
+          const caseIndex = presetCase(language);
           const counts = expected[caseIndex].get(card[0]);
           assert.deepEqual(card[13 + i], counts ? [...counts.slice(0, 6), counts[7]] : [0,0,0,0,0,0,0]);
         });
       }
     }
     for (const language of ['', ...recentIndex.languages]) {
-      const caseIndex = cases.findIndex(c => c.years?.size === 3 && c.language === language);
+      const caseIndex = presetCase(language);
       const allowedSchoolIds = new Set(dict.schools.filter(row => row[1].includes('南京理工大学')).map(row => row[0]));
       const sorted = sortExpected(expected[caseIndex]).filter(([row]) => allowedSchoolIds.has(rawPeople.get(row)[4]));
-      const page = await provider.search(new URLSearchParams({ school: '南京理工大学', language }), 1);
+      const page = await provider.search(new URLSearchParams({ editions: recentIndex.editions.join(','), school: '南京理工大学', language }), 1);
       assert.equal(page.total, sorted.length);
       assert.deepEqual(Array.from(page.items, p => p.rowNo), sorted.slice(0, 50).map(([row]) => row));
-      const byName = await provider.search(new URLSearchParams({ q: '蒋润浩', language }), 1);
+      const byName = await provider.search(new URLSearchParams({ editions: recentIndex.editions.join(','), q: '蒋润浩', language }), 1);
       for (const person of byName.items) {
         assert.deepEqual([person.nationalFirst, person.nationalSecond, person.nationalThird, person.provincialFirst,
           person.provincialSecond, person.provincialThird, person.total], expected[caseIndex].get(person.pid).slice(0,7));
@@ -321,6 +338,7 @@ vm.runInContext(`
   context.testOptions = { editions: Array.from({ length: 17 }, (_, i) => ({ value: i + 1 })), languages: ['C/C++', 'Java', 'Python'], groups: ['大学A组','大学B组'] };
   vm.runInContext(`
     let personEditions = [...DEFAULT_PERSON_EDITIONS];
+    let personGroups = null;
     const competitionOptions = testOptions;
     const state = {personPage: 3};
     ${source.slice(source.indexOf('function pageKey('), source.indexOf('function totalFromPager('))}
@@ -331,18 +349,20 @@ vm.runInContext(`
     globalThis.readEditions = parsePersonEditions;
     globalThis.routeState = state;
     globalThis.setEditions = value => { personEditions = value; };
+    globalThis.setGroups = value => { personGroups = value; };
   `, context);
-  assert.equal(context.serialized.get('editions'), '15,16,17');
+  assert.equal(context.serialized.get('editions'), '17');
   assert.equal(context.serialized.get('language'), 'Python');
   assert.equal(context.serialized.get('page'), '3');
   assert.equal(context.serialized.get('q'), '张永辉');
   assert.equal(context.readEditions(new URLSearchParams('editions=all')), null);
-  assert.deepEqual(Array.from(context.readEditions(new URLSearchParams())), [15, 16, 17]);
+  assert.deepEqual(Array.from(context.readEditions(new URLSearchParams())), [17]);
   assert.deepEqual(Array.from(context.readEditions(new URLSearchParams('editions=17,15,17,invalid'))), [15, 17]);
   context.window = { location: { pathname: '/', search: '?mode=person&editions=1,3&language=Java&page=2' } };
   context.history = { state: {} };
   context.selectPersonProvince = value => { controls.personProvinceValue.value = value; };
   context.syncPersonEditionButton = () => {};
+  context.renderPersonGroupOptions = () => {};
   context.syncProvinceControl = () => {};
   context.syncSubjectControls = () => {};
   // Select DOM behavior is verified in the live browser; this harness checks
@@ -361,8 +381,20 @@ vm.runInContext(`
   assert.equal(context.restored.get('page'), '2');
   context.window.location.search = '?mode=person';
   vm.runInContext('hydrateFromUrl(); globalThis.restoredDefault = personSearchParams();', context);
-  assert.equal(context.restoredDefault.get('editions'), '15,16,17');
+  assert.equal(context.restoredDefault.get('editions'), '17');
   assert.equal(context.restoredDefault.has('language'), false);
+  context.setGroups(['大学A组', '大学B组']);
+  const groupParams = vm.runInContext('personSearchParams()', context);
+  assert.equal(groupParams.get('group'), '大学A组,大学B组');
+  context.window.location.search = '?mode=person&editions=15,16,17&group=' + encodeURIComponent('大学A组,大学B组');
+  vm.runInContext('hydrateFromUrl(); globalThis.groupRestored = personSearchParams();', context);
+  assert.equal(context.groupRestored.get('group'), '大学A组,大学B组');
+  assert.equal(context.groupRestored.get('editions'), '15,16,17');
+  context.window.location.search = '?mode=competition&scope=national';
+  vm.runInContext('hydrateFromUrl()', context);
+  assert.equal(controls.editionSelect.value, '17');
+  const defaultCompetition = await provider.competition(new URLSearchParams({scope:'national'}), 1);
+  assert(defaultCompetition.items.every(item => item.edition === 17));
   console.log('PASS: URL defaults, multi-select restoration, language, province and pagination state.');
   // Filtered search must not overwrite lifetime data in the shared person cache.
   assert.equal((await provider.contestant(person.id)).contestant.total, detail.contestant.total);
