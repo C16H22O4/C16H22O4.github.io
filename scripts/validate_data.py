@@ -91,6 +91,10 @@ def main():
         assert school[3:9]==counts
         assert school[9]==school[11]==sum(counts)
         assert school[10]==len(school_rows[sid])
+        for scope,position in [(1,2),(2,12)]:
+            ranks=(r[4] for row in school_rows[sid] for r in competition_details[people[row][1]] if r[1]==scope and r[4]>0)
+            assert school[position]==min(ranks,default=None), (school[1],scope)
+    assert read(data/"home.json")["topSchools"]==summaries[:10]
     for pid,rows in province_rows.items():
         assert sorted(rows)==expand(read(data/"province_rows"/f"{pid}.json"))
     by_name={name:sid for sid,name in schools.items()}

@@ -888,7 +888,7 @@ a:hover {
 }
 
 .school-table {
-  min-width: 1120px;
+  min-width: 1260px;
 }
 
 .school-table th:nth-child(1),
@@ -902,12 +902,14 @@ a:hover {
 }
 
 .school-table th:nth-child(3),
-.school-table td:nth-child(3) {
+.school-table td:nth-child(3),
+.school-table th:nth-child(4),
+.school-table td:nth-child(4) {
   width: 140px;
 }
 
-.school-table th:nth-child(n+4),
-.school-table td:nth-child(n+4) {
+.school-table th:nth-child(n+5),
+.school-table td:nth-child(n+5) {
   width: 112px;
 }
 

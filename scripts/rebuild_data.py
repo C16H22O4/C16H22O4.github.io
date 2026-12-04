@@ -183,9 +183,15 @@ def main():
         if sid not in school_rows:
             continue
         counts=[sum(person_rows[r-1][5+i] for r in school_rows[sid]) for i in range(6)]
-        best=min(record[4] for row in school_rows[sid] for record in people[ordered[row-1]]["records"])
+        best=[None,None]
+        for row in school_rows[sid]:
+            for record in people[ordered[row-1]]["records"]:
+                scope,rank=record[1]-1,record[4]
+                if rank>0 and (best[scope] is None or rank<best[scope]):
+                    best[scope]=rank
         total=sum(counts)
-        school_stats[sid]=[sid,school,best,*counts,total,len(school_rows[sid]),total]
+        # Keep medal/count offsets stable; provincial rank is at 2, national at 12.
+        school_stats[sid]=[sid,school,best[0],*counts,total,len(school_rows[sid]),total,best[1]]
     schools=sorted(school_stats.values(), key=lambda r:(medal_key(r[3:9]),-r[9],r[1]))
     write(out/"schools"/"index.json",schools)
     competitions=defaultdict(list)

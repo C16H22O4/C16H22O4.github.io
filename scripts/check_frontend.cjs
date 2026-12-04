@@ -107,6 +107,13 @@ vm.runInContext(`
   ];
   const expected = cases.map(() => new Map());
   const allMedals = new Map();
+  const schoolByPid = new Map();
+  for (const filename of fs.readdirSync(path.join(data, 'people'))) {
+    for (const row of JSON.parse(fs.readFileSync(path.join(data, 'people', filename), 'utf8'))) {
+      schoolByPid.set(row[1], row[4]);
+    }
+  }
+  const schoolRanks = new Map(dict.schools.map(row => [row[0], [null, null]]));
   for (const filename of fs.readdirSync(path.join(data, 'details'))) {
     const entries = JSON.parse(fs.readFileSync(path.join(data, 'details', filename), 'utf8'));
     for (const [pid, records] of entries) {
@@ -114,6 +121,8 @@ vm.runInContext(`
       const values = cases.map(() => [0, 0, 0, 0, 0, 0, 0, 0]);
       for (const record of records) {
         const [edition, scope, , , rank, subject, award] = record;
+        const best = schoolRanks.get(schoolByPid.get(pid));
+        if (rank > 0 && (best[scope - 1] === null || rank < best[scope - 1])) best[scope - 1] = rank;
         const medal = (scope === 2 ? 0 : 3) + Math.max(award, 1) - 1;
         all[medal]++; all[6]++;
         if (rank === 1) all[7] |= scope === 2 ? 2 : 1;
@@ -128,6 +137,55 @@ vm.runInContext(`
       values.forEach((value, i) => { if (value[6]) expected[i].set(pid, value); });
     }
   }
+  const checkSchoolRanks = school => {
+    assert.deepEqual([school.provincialBestRank, school.nationalBestRank], schoolRanks.get(school.sid), school.school);
+    assert(!Object.hasOwn(school, 'bestRank'));
+  };
+  const schools = await provider.allSchools();
+  assert.equal(schools.length, schoolRanks.size);
+  schools.forEach(checkSchoolRanks);
+  home.topSchools.forEach(checkSchoolRanks);
+  for (let offset = 0; offset < schools.length; offset += 50) {
+    const page = await provider.schools(new URLSearchParams({ offset: String(offset) }), 1);
+    assert.equal(page.total, schools.length);
+    page.items.forEach(checkSchoolRanks);
+  }
+  const different = schools.find(s => s.provincialBestRank && s.nationalBestRank && s.provincialBestRank !== s.nationalBestRank);
+  const provincialOnly = schools.find(s => s.provincialBestRank && s.nationalBestRank === null);
+  assert(different && provincialOnly, 'Cover differing ranks and missing national records');
+  for (const school of [different, provincialOnly]) {
+    const result = await provider.schools(new URLSearchParams({ q: school.school }), 1);
+    const match = result.items.find(s => s.sid === school.sid);
+    assert(match);
+    checkSchoolRanks(match);
+    checkSchoolRanks((await provider.schoolDetail(school.school, 1)).school);
+  }
+  // Exercise the real renderers, including missing records for either stage.
+  const element = () => ({ innerHTML: '', textContent: '', classList: { add() {}, remove() {} } });
+  for (const key of ['schoolBody', 'schoolTableWrap', 'schoolEmpty', 'schoolDetailName', 'schoolDetailMeta',
+    'schoolDetailStats', 'schoolDetailBody', 'schoolDetailTableWrap', 'schoolDetailEmpty']) context[key] = element();
+  vm.runInContext(`
+    ${source.slice(source.indexOf('function escapeHtml('), source.indexOf('function pageKey('))}
+    ${source.slice(source.indexOf('function schoolUrl('), source.indexOf('async function loadMeta('))}
+    ${source.slice(source.indexOf('function setEmpty('), source.indexOf('function showOnly('))}
+    ${source.slice(source.indexOf('function renderSchools('), source.indexOf('async function showDetail('))}
+    ${source.slice(source.indexOf('function renderSchoolDetail('), source.indexOf('function reserveQuerySlot('))}
+  `, context);
+  for (const [provincial, national] of [[3, 17], [3, null], [null, 17], [null, null]]) {
+    const school = { ...different, provincialBestRank: provincial, nationalBestRank: national };
+    context.renderSchools([school]);
+    assert(context.schoolBody.innerHTML.includes(`<td>${provincial || '—'}</td>\n        <td>${national || '—'}</td>`));
+    assert.equal((context.schoolBody.innerHTML.match(/<td>/g) || []).length, 11);
+    context.renderSchoolDetail({ school, items: [] });
+    assert(context.schoolDetailMeta.textContent.endsWith(`省赛最高 ${provincial || '—'} · 国赛最高 ${national || '—'}`));
+  }
+  for (const filename of ['index.html', '404.html']) {
+    const html = fs.readFileSync(path.join(root, filename), 'utf8');
+    assert(html.includes('<th>省赛最高</th>'));
+    assert(html.includes('<th>国赛最高</th>'));
+    assert(!html.includes('最高排名'));
+  }
+  console.log(`PASS: provincial/national best ranks for all ${schools.length} schools, home summaries, search, pagination, detail and missing-rank rendering.`);
   const sortExpected = values => [...values].sort((a, b) => {
     for (let i = 0; i <= 6; i++) if (a[1][i] !== b[1][i]) return b[1][i] - a[1][i];
     return a[0] - b[0];

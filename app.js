@@ -927,7 +927,8 @@ class StaticDataProviderV2 {
     return {
       sid: Number(raw[0]),
       school: raw[1],
-      bestRank: raw[2] || "",
+      provincialBestRank: raw[2] || null,
+      nationalBestRank: raw[12] || null,
       nationalFirst: Number(raw[3] || 0),
       nationalSecond: Number(raw[4] || 0),
       nationalThird: Number(raw[5] || 0),
@@ -2315,7 +2316,8 @@ function renderSchools(items, offset = 0) {
       return `<tr>
         <td>${offset + index + 1}</td>
         <td><a href="${schoolUrl(item.school)}" data-school="${escapeHtml(item.school)}">${escapeHtml(item.school)}</a></td>
-        <td>${escapeHtml(item.bestRank || "-")}</td>
+        <td>${escapeHtml(item.provincialBestRank || "—")}</td>
+        <td>${escapeHtml(item.nationalBestRank || "—")}</td>
         ${cells}
       </tr>`;
     })
@@ -2392,7 +2394,7 @@ async function showSchoolDetail(school, push = true) {
 function renderSchoolDetail(payload, offset = 0) {
   const school = payload.school;
   schoolDetailName.textContent = school.school;
-  schoolDetailMeta.textContent = `${formatInt(school.contestantCount)} 位选手 · ${formatInt(school.recordCount)} 条记录 · 最高排名 ${school.bestRank || "-"}`;
+  schoolDetailMeta.textContent = `${formatInt(school.contestantCount)} 位选手 · ${formatInt(school.recordCount)} 条记录 · 省赛最高 ${school.provincialBestRank || "—"} · 国赛最高 ${school.nationalBestRank || "—"}`;
   schoolDetailStats.innerHTML = columns
     .map(([key, label]) => `<div class="stat-cell"><div><strong>${Number(school[key] || 0)}</strong><span>${label}</span></div></div>`)
     .join("");
