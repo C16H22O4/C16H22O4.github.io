@@ -1,0 +1,427 @@
+[
+  {
+    "name": "default-17-first-page",
+    "total": 37165,
+    "cold": {
+      "bytes": 258555,
+      "requests": 3,
+      "decodes": 50,
+      "localMs": 7
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 50,
+      "localMs": 0
+    },
+    "directories": {
+      "dict.json": 187307,
+      "person_filters": 71248
+    }
+  },
+  {
+    "name": "default-17-name",
+    "total": 2,
+    "cold": {
+      "bytes": 276474,
+      "requests": 2,
+      "decodes": 31,
+      "localMs": 8
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 0
+    },
+    "directories": {
+      "dict.json": 187307,
+      "search_cards": 89167
+    }
+  },
+  {
+    "name": "initials-fcy",
+    "total": 10,
+    "cold": {
+      "bytes": 311644,
+      "requests": 3,
+      "decodes": 74,
+      "localMs": 6
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 0
+    },
+    "directories": {
+      "dict.json": 187307,
+      "search_cards": 124337
+    }
+  },
+  {
+    "name": "initials-jx",
+    "total": 80,
+    "cold": {
+      "bytes": 3944939,
+      "requests": 40,
+      "decodes": 35000,
+      "localMs": 964
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 1
+    },
+    "directories": {
+      "dict.json": 187307,
+      "search_cards": 21278,
+      "person_filters": 1293073,
+      "search": 126840,
+      "people": 2316441
+    }
+  },
+  {
+    "name": "initials-jm",
+    "total": 25,
+    "cold": {
+      "bytes": 3166023,
+      "requests": 28,
+      "decodes": 23000,
+      "localMs": 905
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 1
+    },
+    "directories": {
+      "dict.json": 187307,
+      "search_cards": 922,
+      "person_filters": 1293073,
+      "search": 155161,
+      "people": 1529560
+    }
+  },
+  {
+    "name": "initials-li",
+    "total": 5826,
+    "cold": {
+      "bytes": 2755832,
+      "requests": 20,
+      "decodes": 15000,
+      "localMs": 987
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 16
+    },
+    "directories": {
+      "dict.json": 187307,
+      "search_cards": 20472,
+      "person_filters": 1293073,
+      "search": 293601,
+      "people": 961379
+    }
+  },
+  {
+    "name": "initials-zh",
+    "total": 5445,
+    "cold": {
+      "bytes": 2840956,
+      "requests": 22,
+      "decodes": 17000,
+      "localMs": 898
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 13
+    },
+    "directories": {
+      "dict.json": 187307,
+      "search_cards": 21278,
+      "person_filters": 1293073,
+      "search": 249547,
+      "people": 1089751
+    }
+  },
+  {
+    "name": "initials-jx-recent",
+    "total": 296,
+    "cold": {
+      "bytes": 8176977,
+      "requests": 41,
+      "decodes": 34000,
+      "localMs": 3886
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 5
+    },
+    "directories": {
+      "dict.json": 187307,
+      "search_cards": 21278,
+      "person_filters": 5621138,
+      "search": 126840,
+      "people": 2220414
+    }
+  },
+  {
+    "name": "initials-jm-java",
+    "total": 5,
+    "cold": {
+      "bytes": 906855,
+      "requests": 10,
+      "decodes": 5000,
+      "localMs": 129
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 1
+    },
+    "directories": {
+      "dict.json": 187307,
+      "search_cards": 922,
+      "person_filters": 229395,
+      "search": 155161,
+      "people": 334070
+    }
+  },
+  {
+    "name": "full-pinyin",
+    "total": 1,
+    "cold": {
+      "bytes": 308776,
+      "requests": 3,
+      "decodes": 1,
+      "localMs": 5
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 0
+    },
+    "directories": {
+      "dict.json": 187307,
+      "search_cards": 121469
+    }
+  },
+  {
+    "name": "name-recent",
+    "total": 30,
+    "cold": {
+      "bytes": 311644,
+      "requests": 3,
+      "decodes": 74,
+      "localMs": 5
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 0
+    },
+    "directories": {
+      "dict.json": 187307,
+      "search_cards": 124337
+    }
+  },
+  {
+    "name": "name-all-editions",
+    "total": 48,
+    "cold": {
+      "bytes": 311644,
+      "requests": 3,
+      "decodes": 74,
+      "localMs": 6
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 1
+    },
+    "directories": {
+      "dict.json": 187307,
+      "search_cards": 124337
+    }
+  },
+  {
+    "name": "name-group",
+    "total": 8,
+    "cold": {
+      "bytes": 311644,
+      "requests": 3,
+      "decodes": 74,
+      "localMs": 5
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 0
+    },
+    "directories": {
+      "dict.json": 187307,
+      "search_cards": 124337
+    }
+  },
+  {
+    "name": "name-province",
+    "total": 1,
+    "cold": {
+      "bytes": 363340,
+      "requests": 4,
+      "decodes": 74,
+      "localMs": 10
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 4
+    },
+    "directories": {
+      "dict.json": 187307,
+      "search_cards": 124337,
+      "province_rows": 51696
+    }
+  },
+  {
+    "name": "default-17-school",
+    "total": 187,
+    "cold": {
+      "bytes": 258440,
+      "requests": 5,
+      "decodes": 187,
+      "localMs": 16
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 0
+    },
+    "directories": {
+      "dict.json": 187307,
+      "person_filters": 71133
+    }
+  },
+  {
+    "name": "group-multi",
+    "total": 35351,
+    "cold": {
+      "bytes": 1735059,
+      "requests": 9,
+      "decodes": 5000,
+      "localMs": 773
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 0
+    },
+    "directories": {
+      "dict.json": 187307,
+      "person_filters": 1233949,
+      "people": 313803
+    }
+  },
+  {
+    "name": "recent-shortcut",
+    "total": 138594,
+    "cold": {
+      "bytes": 258065,
+      "requests": 3,
+      "decodes": 50,
+      "localMs": 5
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 50,
+      "localMs": 0
+    },
+    "directories": {
+      "dict.json": 187307,
+      "person_filters": 70758
+    }
+  },
+  {
+    "name": "school-ranking",
+    "total": 3,
+    "cold": {
+      "bytes": 351886,
+      "requests": 2,
+      "decodes": 0,
+      "localMs": 18
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 12
+    },
+    "directories": {
+      "dict.json": 187307,
+      "school_languages": 164579
+    }
+  },
+  {
+    "name": "competition-first-page",
+    "total": 5001,
+    "cold": {
+      "bytes": 700371,
+      "requests": 9,
+      "decodes": 5000,
+      "localMs": 29
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 7
+    },
+    "directories": {
+      "options.json": 4297,
+      "dict.json": 187307,
+      "competitions": 194964,
+      "people": 313803
+    }
+  },
+  {
+    "name": "competition-name",
+    "total": 341,
+    "cold": {
+      "bytes": 1024448,
+      "requests": 12,
+      "decodes": 7000,
+      "localMs": 37
+    },
+    "warm": {
+      "bytes": 0,
+      "requests": 0,
+      "decodes": 0,
+      "localMs": 8
+    },
+    "directories": {
+      "options.json": 4297,
+      "dict.json": 187307,
+      "competitions": 194964,
+      "search": 193783,
+      "people": 444097
+    }
+  }
+]

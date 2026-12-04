@@ -488,7 +488,7 @@ function versionedStaticUrl(url) {
   if (!String(url).startsWith("/data/")) return url;
   const separator = String(url).includes("?") ? "&" : "?";
   // Only the manifest changed; retain cached copies of existing data shards.
-  const version = url === "/data/manifest.json" ? `${STATIC_DATA_VERSION}-search-cards-v1` : STATIC_DATA_VERSION;
+  const version = url === "/data/manifest.json" ? `${STATIC_DATA_VERSION}-search-cards-v2` : STATIC_DATA_VERSION;
   return `${url}${separator}v=${encodeURIComponent(version)}`;
 }
 
@@ -866,6 +866,7 @@ class StaticDataProviderV2 {
     this.detailShards = new Map();
     this.scopedSchoolResults = new Map();
     this.nameSearches = new Map();
+    this.packedPersonResults = new Map();
   }
 
   async load(path) {
@@ -1236,6 +1237,7 @@ class StaticDataProviderV2 {
     const config = this.manifest.personSearch;
     if (!config || config.schema !== "person_search_v1") return null;
     const q = normalizeClientText(query);
+    if (this.hasBroadName(q)) return null;
     const latin = /^[0-9a-z]{1,24}$/.test(q);
     if (!q || [...q].length < 2) return null;
     if (!this.nameSearches.has(q)) {
@@ -1283,19 +1285,51 @@ class StaticDataProviderV2 {
   }
 
   async packedPersonSearch(q, school, province, editions, language, groups, limit, offset) {
-    const cards = await this.nameSearch(q);
+    const key = JSON.stringify([q, school, province, editions, language, groups]);
+    if (!this.packedPersonResults.has(key)) {
+      const request = this.packedPersonItems(q, school, province, editions, language, groups);
+      this.packedPersonResults.set(key, request);
+      request.catch(() => this.packedPersonResults.delete(key));
+      if (this.packedPersonResults.size > 8) this.packedPersonResults.delete(this.packedPersonResults.keys().next().value);
+    }
+    const items = await this.packedPersonResults.get(key);
+    if (items === null) return null;
+    return { total: items.length, items: paginateItems(items, limit, offset), limit, offset };
+  }
+
+  async packedPersonItems(q, school, province, editions, language, groups) {
+    let cards;
+    if (this.hasBroadName(q)) {
+      const config = this.manifest.personSearch.broad;
+      const selection = editions?.length === 1 && editions[0] === config.latestEdition ? "latest" : "history";
+      const root = q.slice(0, 2);
+      const pack = await this.load(`${config.directory}/${selection}/${config.languages[language]}/${root}.json`);
+      const allowed = root === q ? null : new Set(this.decodeDeltas(pack.postings[q]));
+      cards = allowed ? pack.people.filter(raw => allowed.has(Number(raw[0]))) : pack.people;
+    } else {
+      cards = await this.nameSearch(q);
+    }
     if (cards === null) return null;
+    await this.dictionaries();
     const schools = school ? new Set(await this.schoolIdsForQuery(school)) : null;
     const provinces = province ? new Set(await this.provinceRows(province)) : null;
     const items = [];
     for (const raw of cards) {
       if (schools && !schools.has(Number(raw[4]))) continue;
       if (provinces && !provinces.has(Number(raw[0]))) continue;
-      const person = this.scopedPerson(this.personByRow.get(Number(raw[0])), raw[13], editions, language, groups);
+      const identity = this.personByRow.get(Number(raw[0])) || this.decodePerson(raw.slice(0, 13));
+      const person = this.scopedPerson(identity, raw[13], editions, language, groups);
       if (person) items.push(person);
     }
     items.sort((a, b) => this.compareRanking(a.ranking, b.ranking) || a.rowNo - b.rowNo);
-    return { total: items.length, items: paginateItems(items, limit, offset), limit, offset };
+    return items;
+  }
+
+  hasBroadName(q) {
+    const config = this.manifest.personSearch?.broad;
+    if (config?.schema !== "person_broad_v1") return false;
+    if (!this.broadNameTokens) this.broadNameTokens = new Set(config.tokens);
+    return this.broadNameTokens.has(q);
   }
 
   async schoolListsForQuery(query) {
@@ -1421,11 +1455,9 @@ class StaticDataProviderV2 {
     const school = normalizeClientText(params.get("school"));
     const province = params.get("province") || "";
     // Fetch the name pack while the shared dictionary is loading.
-    await Promise.all([this.dictionaries(), q ? this.nameSearch(q) : null]);
-    if (q) {
-      const packed = await this.packedPersonSearch(q, school, province, editions, language, groups, limit, offset);
-      if (packed) return packed;
-    }
+    const [, packed] = await Promise.all([this.dictionaries(),
+      q ? this.packedPersonSearch(q, school, province, editions, language, groups, limit, offset) : null]);
+    if (packed) return packed;
     const index = await this.load("/data/person_filters/index.json");
     const presetGroup = editions && [index.latest, index.recent].find((item) => item && editions.join(",") === item.editions.join(","));
     if (presetGroup && groups === null && !q && !province) {

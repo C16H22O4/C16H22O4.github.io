@@ -58,6 +58,32 @@ for (const [token, rows] of postings) {
 }
 console.log(`PASS: ${seen.size} packed postings and ${cards} identity/history copies match authoritative data.`);
 
+const broad = config.broad;
+const subjects = new Map(read('dict.json').subjects.map(r => [r[0], {language:r[1], group:r[2]}]));
+const expand = deltas => {let row=0; return deltas.map(delta => row+=delta);};
+assert.deepEqual(broad.tokens, [...postings].filter(([token, rows]) => token.startsWith('p:') && rows.length>256)
+  .map(([token])=>token.slice(2)).sort());
+const broadRoots = [...new Set(broad.tokens.map(q => q.slice(0,2)))];
+for (const selection of ['latest','history']) for (const [language, code] of Object.entries(broad.languages)) {
+  for (const root of broadRoots) {
+    const pack = read(`search_broad/${selection}/${code}/${root}.json`);
+    const expectedRows = expand(postings.get(`p:${root}`)).filter(row => histories.get(people.get(row)[1])
+      .some(r => subjects.get(r[5]).language===language && (selection==='history' || r[0]===broad.latestEdition)));
+    assert.deepEqual(pack.people.map(raw=>raw[0]),expectedRows);
+    const allowed = new Set(expectedRows);
+    for (const raw of pack.people) {
+      assert.deepEqual(raw.slice(0,13), people.get(raw[0]));
+      assert.deepEqual(raw[13], histories.get(raw[1]).filter(r => subjects.get(r[5]).language===language &&
+        (selection==='history' || r[0]===broad.latestEdition)));
+    }
+    const expectedTokens = broad.tokens.filter(q => q!==root && q.slice(0,2)===root);
+    assert.deepEqual(Object.keys(pack.postings).sort(),expectedTokens.sort());
+    for (const [token, deltas] of Object.entries(pack.postings))
+      assert.deepEqual(expand(deltas),expand(postings.get(`p:${token}`)).filter(row=>allowed.has(row)));
+  }
+}
+console.log(`PASS: all ${broadRoots.length*6} broad packs preserve every identity, record and prefix match by language/edition.`);
+
 function provider(packed) {
   const dataManifest = structuredClone(manifest);
   if (!packed) delete dataManifest.personSearch;
@@ -97,6 +123,57 @@ const plain = value => JSON.parse(JSON.stringify(value));
     const expected = await legacy.value.search(params, 1);
     assert.deepEqual(plain(actual), plain(expected), JSON.stringify(values));
   }
+  for (const q of ['jx','jm','li','zh','zhang','j','x']) {
+    const params=new URLSearchParams({q});
+    assert.deepEqual(plain(await current.value.search(params,1)),plain(await legacy.value.search(params,1)),q);
+    const fast=provider(true);
+    const page=await fast.value.search(params,1);
+    assert.equal(fast.requests.length,2,`${q} must use dictionary + one language/edition pack`);
+    assert(fast.requests.every(url=>url==='/data/dict.json' || url.startsWith('/data/search_broad/')));
+    let recomputations=0;
+    const scoped=fast.value.scopedPerson.bind(fast.value);
+    fast.value.scopedPerson=(...args)=>{recomputations++;return scoped(...args);};
+    params.set('offset','50');const next=await fast.value.search(params,1);
+    const oldNext=await legacy.value.search(params,1);
+    assert.deepEqual(plain(next),plain(oldNext));
+    assert.equal(fast.requests.length,2,`${q} pagination should reuse its pack`);
+    assert.equal(recomputations,0,`${q} pagination should reuse filtered and sorted results`);
+    assert.equal(page.total,next.total);
+  }
+  const groupOrder = new Map([['大学A组',0],['本科A组',0],['大学B组',1],['本科B组',1],
+    ['大学C组',2],['高职组',2],['高职高专组',2],['研究生组',3]]);
+  const cmp = (a,b) => {for(let i=0;i<a.length;i++) if(a[i]!==b[i])return a[i]-b[i];return 0;};
+  const key = record => [record[1]===2?0:1,groupOrder.get(subjects.get(record[5]).group)??4,record[4],-record[0],record[5]];
+  for (const q of ['jx','jm','li','zhang']) for (const language of ['C/C++','Java','Python']) {
+    for (const editions of ['17','15,16,17','15,17','all','16']) {
+      for (const group of [null,'大学A组,大学B组','研究生组']) {
+        const params=new URLSearchParams({q,language,editions});
+        if(group)params.set('group',group);
+        const years=editions==='all'?null:editions.split(',').map(Number);
+        const expected=[];
+        for(const row of expand(postings.get(`p:${q}`))) {
+          const records=histories.get(people.get(row)[1]).filter(r => subjects.get(r[5]).language===language &&
+            (!years || years.includes(r[0])) && (!group || group.split(',').includes(subjects.get(r[5]).group)));
+          if(!records.length)continue;
+          const best=records.slice().sort((a,b)=>cmp(key(a),key(b)))[0],counts=[0,0,0,0,0,0];
+          records.forEach(r=>counts[(r[1]===2?0:3)+Math.max(r[6],1)-1]++);
+          expected.push({row,counts,ranking:[best[1],best[5],best[4],best[0]],key:[...key(best),row]});
+        }
+        expected.sort((a,b)=>cmp(a.key,b.key));
+        const actual=await current.value.search(params,1);
+        assert.equal(actual.total,expected.length,params.toString());
+        assert.deepEqual(plain(actual.items.map(p=>({row:p.rowNo,counts:[p.nationalFirst,p.nationalSecond,p.nationalThird,
+          p.provincialFirst,p.provincialSecond,p.provincialThird],ranking:p.ranking}))),
+          expected.slice(0,50).map(({row,counts,ranking})=>({row,counts,ranking})),params.toString());
+      }
+    }
+  }
+  for(const values of [{q:'JX'},{q:'ｊｍ'},{q:'jx',province:'北京'},{q:'jm',school:'北京'},
+    {q:'jx',editions:''},{q:'jx',group:''},{q:'jm',school:'bj',editions:'all'}]) {
+    const params=new URLSearchParams(values);
+    assert.deepEqual(plain(await current.value.search(params,1)),plain(await legacy.value.search(params,1)),JSON.stringify(values));
+  }
+  console.log('PASS: broad pinyin requests, cached pagination, and 180 raw-history edition/language/group combinations.');
   // Full Chinese names take the same compact route as their leading bigram.
   const fullName = (await current.value.search(new URLSearchParams({q:'fangchengye'}), 1)).items[0].name;
   for (const q of [fullName, fullName.slice(1)]) {

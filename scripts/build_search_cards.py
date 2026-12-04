@@ -1,14 +1,15 @@
 """Pack selective name postings with identities and history for static queries.
 
 Pinyin descendants share their first selective prefix's pack, so long names do
-not duplicate the same history once per typed character. Broad tokens retain
-the existing summary-based query path. No new transliteration dependency is
+not duplicate the same history once per typed character. Broad pinyin tokens
+use language-specific packs. No new transliteration dependency is
 needed: the authoritative search postings are reused verbatim.
 """
 import argparse
 from collections import defaultdict
 import json
 from pathlib import Path
+from build_broad_search import build_broad_search
 
 SHARDS = 2048
 PREFIX_SHARDS = 64
@@ -77,6 +78,7 @@ def build_search_cards(data, update_manifest=True):
     config = {"schema": "person_search_v1", "directory": "/data/search_cards", "shards": SHARDS,
               "prefixShards": PREFIX_SHARDS,
               "broadBigrams": sorted(t for t, rows in postings.items() if t.startswith("n:") and len(rows) > MAX_CANDIDATES)}
+    config["broad"] = build_broad_search(data, postings, people, histories, update_manifest=False)
     if update_manifest:
         manifest = read(data / "manifest.json")
         manifest["personSearch"] = config
@@ -86,6 +88,9 @@ def build_search_cards(data, update_manifest=True):
         manifest["sizeReport"]["files"] = len(files)
         manifest["sizeReport"]["directories"]["search_cards"] = {
             "bytes": sum(p.stat().st_size for p in packed), "files": len(packed)}
+        broad = list((data / "search_broad").rglob("*.json"))
+        manifest["sizeReport"]["directories"]["search_broad"] = {
+            "bytes": sum(p.stat().st_size for p in broad), "files": len(broad)}
         write(data / "manifest.json", manifest)
     print(f"Built {SHARDS} name packs and {len(prefixes)} selective pinyin prefixes", flush=True)
     return config
