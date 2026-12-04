@@ -17,11 +17,6 @@ html[data-theme="dark"] .training-shell {
 .training-free { padding: 3px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--link); }
 .training-intro h1 { margin: 13px 0 12px; font-size: clamp(26px, 3vw, 36px); font-weight: 650; letter-spacing: -.5px; }
 .training-intro-copy > p { margin: 0; color: var(--copy); font-size: 14px; line-height: 1.9; }
-.training-total { flex-shrink: 0; padding: 8px 0 8px 38px; border-left: 1px solid var(--line); }
-.training-total > div { display: flex; gap: 12px; align-items: baseline; }
-.training-total strong { color: var(--training-accent); font-size: 58px; font-weight: 500; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -3px; }
-.training-total span { color: var(--muted); font-size: 13px; }
-.training-total p { margin: 12px 0 0; color: var(--muted); font-size: 12px; }
 .training-video { display: flex; align-items: center; gap: 15px; padding: 17px 20px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 .training-video-icon { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 6px; color: var(--training-accent); }
 .training-video-icon svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
@@ -69,7 +64,6 @@ html[data-theme="dark"] .training-shell {
   .training-jump-note { display: none; }
   .training-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .training-grid-comprehensive { grid-template-columns: 1fr; }
-  .training-total { padding-left: 24px; }
 }
 @media (max-width: 760px) {
   .main-nav { gap: 20px; flex-wrap: nowrap; }
@@ -78,11 +72,6 @@ html[data-theme="dark"] .training-shell {
   .training-intro h1 { margin-top: 12px; font-size: 26px; letter-spacing: 0; }
   .training-intro-copy > p { font-size: 13px; }
   .training-kicker { gap: 9px; font-size: 11px; }
-  .training-total { display: flex; align-items: baseline; gap: 14px; width: 100%; padding: 13px 0 0; border-top: 1px solid var(--line); border-left: 0; }
-  .training-total > div { gap: 8px; }
-  .training-total strong { font-size: 30px; letter-spacing: -1px; }
-  .training-total p { margin: 0; font-size: 11px; }
-  .training-total span { font-size: 11px; }
   .training-video { align-items: flex-start; flex-wrap: wrap; gap: 10px 12px; padding: 16px; }
   .training-video-icon { width: 32px; height: 32px; }
   .training-video > div { flex: 1; min-width: 200px; }
