@@ -266,78 +266,84 @@ body {
 }
 html[data-theme="dark"] .home-view { --home-accent: #7dd3e3; --home-accent-soft: #18333d; }
 .promo-carousel {
-  overflow: hidden; margin: 0 0 28px; border: 1px solid var(--line); border-radius: 18px;
-  background: var(--panel); box-shadow: 0 8px 26px #18352b06;
+  --promo-ink: #203d34; --promo-accent: #356a57; --promo-muted: #64746c;
+  --promo-surface: #f0f4f0; --promo-paper: #fff; --promo-line: #d3ddd4; --promo-soft: #e2eae1;
+  overflow: hidden; margin: 0 0 24px; border: 1px solid var(--promo-line); border-radius: 14px;
+  background: var(--promo-paper); color: var(--promo-ink);
 }
-.promo-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.promo-track { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .promo-track::-webkit-scrollbar { display: none; }
 .promo-track:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
-.promo-slide {
-  --promo-bg: #eff6fc; --promo-ink: #1d3854; --promo-accent: #286d9c; --promo-muted: #526e82;
-  --promo-line: #cbdde9; --promo-paper: #ffffffc9; --promo-wash: #dcecf7;
-  position: relative; flex: 0 0 100%; min-width: 0; overflow: hidden;
-  scroll-snap-align: start; scroll-snap-stop: always; background: var(--promo-bg); color: var(--promo-ink);
-}
-.promo-mock-slide { --promo-bg: #fcf3e7; --promo-ink: #493126; --promo-accent: #a54b25; --promo-muted: #83654f; --promo-line: #e8d2ba; --promo-wash: #f4e3cd; }
-.promo-winter-slide { --promo-bg: #edf4ed; --promo-ink: #254637; --promo-accent: #386e4e; --promo-muted: #5e7968; --promo-line: #cadccd; --promo-wash: #dae9dc; }
-.promo-card {
-  display: grid; grid-template-columns: minmax(0, 1fr) 278px; grid-template-rows: 1fr auto;
-  gap: 16px 40px; align-items: center; width: 100%; min-height: 244px; padding: 28px 36px;
-  color: inherit; text-decoration: none;
-}
+.promo-slide { min-width: 0; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; background: var(--promo-surface); }
+.promo-card { display: grid; grid-template-columns: minmax(0, 1fr) 310px; align-items: center; gap: 30px; height: 100%; min-height: 232px; padding: 28px 34px; color: inherit; text-decoration: none; }
 .promo-card:hover { text-decoration: none; }
 .promo-card:focus-visible { outline: 3px solid var(--promo-accent); outline-offset: -5px; }
-.promo-card-copy { min-width: 0; align-self: center; }
-.promo-card-eyebrow { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; color: var(--promo-muted); font-size: 11px; }
-.promo-brand { padding: 3px 9px; border: 1px solid var(--promo-line); border-radius: 5px; color: var(--promo-accent); font-weight: 650; background: var(--promo-paper); }
+.promo-card-copy { min-width: 0; }
+.promo-card-eyebrow { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; color: var(--promo-muted); font-size: 11px; }
+.promo-platform { color: var(--promo-accent); font-weight: 700; }
 .promo-cup { display: inline-flex; align-items: center; gap: 3px; }
-.promo-cup svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; }
-.promo-card h2 { margin: 0; font-size: clamp(26px, 2.6vw, 33px); font-weight: 750; line-height: 1.35; letter-spacing: -.8px; }
-.promo-card h2 > span { display: inline-block; color: var(--promo-accent); }
-.promo-card-description { margin: 10px 0 0; max-width: 540px; color: var(--promo-muted); font-size: 13px; line-height: 1.8; }
-.promo-card-action { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; min-width: 0; }
-.promo-card-button { display: inline-flex; align-items: center; justify-content: center; gap: 18px; padding: 10px 15px; border-radius: 8px; background: var(--promo-accent); color: #fff; font-size: 12px; font-weight: 650; white-space: nowrap; }
-.promo-card-button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; transition: transform .18s ease; }
+.promo-cup svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.promo-card h2 { margin: 0; font-size: clamp(24px, 2.45vw, 31px); font-weight: 700; line-height: 1.4; letter-spacing: -.65px; text-wrap: balance; }
+.promo-card-description { margin: 10px 0 0; color: var(--promo-muted); font-size: 13px; line-height: 1.8; max-width: 42em; }
+.promo-card-action { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 21px; }
+.promo-card-button { display: inline-flex; align-items: center; justify-content: center; gap: 17px; min-height: 40px; padding: 9px 14px; border-radius: 7px; color: #fff; background: var(--promo-accent); font-size: 12px; font-weight: 600; transition: transform .18s ease; }
+.promo-card-button svg { width: 16px; height: 16px; transition: transform .2s ease; }
 .promo-card:hover .promo-card-button svg { transform: translateX(3px); }
+.promo-card:active .promo-card-button { transform: scale(.98); }
 .promo-card-note { color: var(--promo-muted); font-size: 11px; }
-.promo-card-visual { grid-column: 2; grid-row: 1 / 3; min-width: 0; }
-.promo-video { padding: 12px 14px; border: 1px solid var(--promo-line); border-radius: 13px; background: var(--promo-paper); box-shadow: 7px 7px 0 var(--promo-wash); }
-.promo-video-toolbar { display: flex; align-items: center; gap: 10px; color: var(--promo-muted); font-size: 9px; }
-.promo-window-dots { display: flex; gap: 3px; }
-.promo-window-dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--promo-line); }
-.promo-video-live { margin-left: auto; font-size: 8px; }
-.promo-video-screen { position: relative; display: grid; place-items: center; height: 120px; margin-top: 11px; border: 1px solid var(--promo-line); border-radius: 7px; background: var(--promo-wash); overflow: hidden; }
-.promo-video-screen::before { content: ''; position: absolute; width: 136px; height: 136px; border: 1px solid var(--promo-line); border-radius: 50%; }
-.promo-video-tv { width: 91px; height: 74px; transform: rotate(-6deg); fill: none; stroke: var(--promo-accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.promo-video-code { position: absolute; top: 9px; left: 12px; color: var(--promo-accent); opacity: .6; font: 12px Consolas, monospace; }
-.promo-video-play { position: absolute; right: 12px; bottom: 11px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; background: var(--promo-accent); }
-.promo-video-play svg { width: 16px; height: 16px; fill: currentColor; }
-.promo-video-progress { display: flex; align-items: center; height: 10px; margin-top: 6px; }
-.promo-video-progress span { height: 2px; width: 67%; background: var(--promo-accent); }
-.promo-video-progress i { width: 5px; height: 5px; border-radius: 50%; background: var(--promo-accent); }
-.promo-ticket { position: relative; padding: 17px 21px; border: 1px solid var(--promo-line); border-radius: 13px; background: var(--promo-paper); box-shadow: 7px 7px 0 var(--promo-wash); }
-.promo-ticket-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--promo-muted); font-size: 10px; }
-.promo-ticket-year { font-family: Consolas, monospace; }
-.promo-ticket-date { display: block; margin: 5px 0 9px; color: var(--promo-accent); font: 650 60px/1.1 Consolas, monospace; letter-spacing: -3px; }
-.promo-ticket-session { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 10px; padding-top: 12px; border-top: 1px dashed var(--promo-line); }
-.promo-ticket-weekday { grid-row: 1 / 3; display: grid; place-items: center; height: 34px; padding: 0 8px; border-radius: 5px; background: var(--promo-wash); color: var(--promo-accent); font-size: 10px; }
-.promo-ticket-session strong { font-size: 14px; line-height: 1.2; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.promo-ticket-zone { color: var(--promo-muted); font-size: 9px; }
-.promo-navigation { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 4px 19px 4px 28px; border-top: 1px solid var(--line); background: var(--panel); }
-.promo-navigation-label { color: var(--muted); font-size: 10px; letter-spacing: 1px; }
-.promo-navigation-controls { display: flex; align-items: center; gap: 5px; }
-.promo-navigation-controls > button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 6px; color: var(--copy); background: transparent; font-size: 15px; }
-.promo-navigation-controls > button:hover { color: var(--text); background: var(--panel-muted); }
-.promo-control-divider { height: 12px; margin: 0 5px; border-left: 1px solid var(--line); }
-.promo-dots { display: flex; align-items: center; gap: 2px; }
-.promo-dots button { display: grid; place-items: center; width: 23px; height: 30px; padding: 0; border: 0; background: transparent; }
-.promo-dots button:hover { background: var(--panel-muted); border-radius: 6px; }
-.promo-dots button::after { content: ''; width: 5px; height: 5px; border-radius: 5px; background: var(--line-strong); transition: width .2s, background .2s; }
-.promo-dots button[aria-current="true"]::after { width: 18px; background: var(--button); }
-html[data-theme="dark"] .promo-bili-slide { --promo-bg: #1c2b36; --promo-ink: #e1edf6; --promo-accent: #86c3ec; --promo-muted: #a1b7c8; --promo-line: #3a5262; --promo-paper: #223744; --promo-wash: #2b4353; }
-html[data-theme="dark"] .promo-mock-slide { --promo-bg: #30271f; --promo-ink: #f4e7da; --promo-accent: #efb486; --promo-muted: #c5b19e; --promo-line: #5a4839; --promo-paper: #3b3026; --promo-wash: #493a2b; }
-html[data-theme="dark"] .promo-winter-slide { --promo-bg: #213028; --promo-ink: #e0ede2; --promo-accent: #a2d0aa; --promo-muted: #acc0af; --promo-line: #405b48; --promo-paper: #2a3b2f; --promo-wash: #344b3b; }
-html[data-theme="dark"] .promo-card-button { color: var(--promo-bg); }
+.promo-card-visual { min-width: 0; }
+.promo-lesson { border: 1px solid var(--promo-line); border-radius: 9px; padding: 15px 19px; background: var(--promo-paper); }
+.promo-lesson-heading { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 650; }
+.promo-lesson-mark { color: var(--promo-accent); font: 16px Consolas, monospace; }
+.promo-lesson-path { display: flex; align-items: center; gap: 8px; margin-top: 18px; color: var(--promo-muted); font-size: 10px; }
+.promo-lesson-path i { flex: 1; height: 1px; min-width: 8px; background: var(--promo-line); }
+.promo-lesson-code { display: grid; gap: 5px; margin: 13px 0; padding: 0 0 0 11px; border-left: 2px solid var(--promo-soft); }
+.promo-lesson-code span { display: block; width: 75%; height: 3px; background: var(--promo-soft); border-radius: 2px; }
+.promo-lesson-code span:nth-child(2) { width: 90%; }
+.promo-lesson-code span:nth-child(3) { width: 60%; background: var(--promo-line); }
+.promo-lesson-code span:nth-child(4) { width: 38%; }
+.promo-lesson-caption { margin: 0; color: var(--promo-muted); font-size: 10px; }
+.promo-date-panel { display: grid; grid-template-columns: 112px 1fr; align-items: center; min-height: 168px; background: var(--promo-paper); border: 1px solid var(--promo-line); border-radius: 9px; }
+.promo-date-main { display: flex; flex-direction: column; align-items: center; justify-content: center; align-self: stretch; padding: 12px 0; border-right: 1px solid var(--promo-line); }
+.promo-date-month { color: var(--promo-muted); font-size: 10px; }
+.promo-date-main time { color: var(--promo-accent); font: 600 62px/1.1 'Segoe UI', sans-serif; letter-spacing: -3px; }
+.promo-date-weekday { margin-top: 4px; font-size: 11px; }
+.promo-date-info { padding: 16px; }
+.promo-date-info strong { display: block; font-size: 16px; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.promo-date-info > span { display: block; margin-top: 3px; color: var(--promo-muted); font-size: 10px; }
+.promo-date-info p { margin: 20px 0 0; color: var(--promo-muted); font-size: 10px; }
+.promo-calendar { padding: 15px 18px; border: 1px solid var(--promo-line); border-radius: 9px; background: var(--promo-paper); }
+.promo-calendar-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 12px; font-weight: 600; }
+.promo-calendar-header > span:last-child { color: var(--promo-accent); font-size: 10px; }
+.promo-calendar-days { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 13px 0 12px; }
+.promo-calendar-days > span { display: grid; justify-items: center; gap: 5px; padding: 7px 3px; border-radius: 6px; color: var(--promo-muted); font-size: 9px; }
+.promo-calendar-days b { color: var(--promo-ink); font-size: 17px; font-weight: 600; }
+.promo-calendar-days .promo-calendar-selected { background: var(--promo-accent); color: #fff; }
+.promo-calendar-selected b { color: inherit; }
+.promo-calendar-session { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 10px; }
+.promo-calendar-session > span { color: var(--promo-muted); font-size: 9px; white-space: nowrap; }
+.promo-navigation { display: flex; align-items: stretch; gap: 16px; padding: 0 16px 0 24px; border-top: 1px solid var(--promo-line); }
+.promo-dots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; width: min(100%, 430px); }
+.promo-dots button { position: relative; display: block; min-width: 0; height: 48px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--promo-muted); text-align: left; font-size: 11px; font-weight: 500; }
+.promo-dots button:hover { color: var(--promo-ink); background: transparent; }
+.promo-dots button[aria-current="true"] { color: var(--promo-accent); font-weight: 650; }
+.promo-tab-line { position: absolute; bottom: 0; left: 0; right: 0; height: 2px; overflow: hidden; background: transparent; }
+.promo-dots button[aria-current="true"] .promo-tab-line { background: var(--promo-soft); }
+.promo-tab-fill { display: block; width: 100%; height: 100%; transform: scaleX(0); transform-origin: left; background: var(--promo-accent); }
+.promo-dots button[aria-current="true"] .promo-tab-fill { transform: scaleX(1); }
+.promo-navigation-controls { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.promo-navigation-controls > button { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 36px; border: 0; border-radius: 6px; padding: 0; background: transparent; color: var(--promo-muted); transition: transform .15s ease; }
+.promo-navigation-controls > button:hover { background: var(--promo-surface); color: var(--promo-ink); }
+.promo-navigation-controls > button:active { transform: scale(.94); }
+.promo-navigation-controls svg { width: 16px; height: 16px; }
+#promo-pause { margin-left: 5px; }
+#promo-pause .promo-play-icon { display: none; }
+#promo-pause[data-paused="true"] .promo-pause-icon { display: none; }
+#promo-pause[data-paused="true"] .promo-play-icon { display: block; }
+.promo-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-theme="dark"] .promo-carousel { --promo-ink: #e1ebe4; --promo-accent: #a4c5ad; --promo-muted: #a5b6aa; --promo-surface: #202e26; --promo-paper: #18251e; --promo-line: #3a4b3e; --promo-soft: #344a3c; }
+html[data-theme="dark"] .promo-card-button { color: #18251e; }
+html[data-theme="dark"] .promo-calendar-days .promo-calendar-selected { color: #18251e; }
 .home-intro { padding: 12px 0 28px; }
 .home-eyebrow { display: flex; align-items: center; gap: 9px; margin: 0 0 15px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 1.8px; }
 .home-eyebrow span { width: 6px; height: 6px; background: #45acba; border-radius: 50%; }
@@ -1271,51 +1277,63 @@ tr:hover { background: var(--menu-hover); }
 }
 
 @media (max-width: 1000px) and (min-width: 761px) {
-  .promo-card { grid-template-columns: minmax(0, 1fr) 240px; padding: 25px 28px; gap: 14px 28px; }
-  .promo-card h2 { font-size: 28px; }
-  .promo-card-action { gap: 9px 12px; }
+  .promo-card { grid-template-columns: minmax(0, 1fr) 270px; gap: 24px; padding: 25px 28px; }
+  .promo-card h2 { font-size: 27px; }
   .promo-card-note { font-size: 10px; }
+  .promo-date-panel { grid-template-columns: 92px 1fr; }
+  .promo-date-info { padding: 12px; }
+  .promo-date-info strong { font-size: 14px; }
 }
 @media (max-width: 760px) {
-  .promo-carousel { border-radius: 13px; margin-bottom: 24px; }
-  .promo-card { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; min-height: 322px; padding: 21px 22px; gap: 16px; }
-  .promo-card-copy { align-self: start; }
-  .promo-card-eyebrow { margin-bottom: 12px; gap: 10px; font-size: 10px; }
-  .promo-brand { padding: 2px 7px; }
-  .promo-card h2 { font-size: 25px; letter-spacing: -.7px; }
+  .promo-carousel { border-radius: 12px; margin-bottom: 22px; }
+  .promo-card { grid-template-columns: minmax(0, 1fr); gap: 17px; min-height: 284px; padding: 21px 22px 18px; }
+  .promo-card-eyebrow { margin-bottom: 9px; font-size: 10px; }
+  .promo-card h2 { font-size: 24px; line-height: 1.4; letter-spacing: -.5px; }
   .promo-card-description { margin-top: 8px; font-size: 12px; line-height: 1.7; }
-  .promo-card-visual { grid-column: 1; grid-row: 2; align-self: center; }
-  .promo-card-action { grid-row: 3; gap: 8px 12px; }
-  .promo-card-button { padding: 9px 12px; gap: 12px; font-size: 11px; }
-  .promo-card-note { flex: 1; min-width: 95px; font-size: 9px; line-height: 1.6; }
-  .promo-video { display: grid; grid-template-columns: 1fr 94px; padding: 12px 14px; box-shadow: 4px 4px 0 var(--promo-wash); }
-  .promo-video-toolbar { flex-wrap: wrap; justify-content: start; gap: 8px; padding-right: 10px; }
-  .promo-video-live { flex-basis: 100%; margin-left: 0; font-size: 9px; }
-  .promo-video-screen { grid-column: 2; grid-row: 1 / 3; height: 71px; margin: 0; }
-  .promo-video-screen::before { width: 74px; height: 74px; }
-  .promo-video-tv { width: 60px; height: 47px; }
-  .promo-video-code { display: none; }
-  .promo-video-play { width: 20px; height: 20px; right: 5px; bottom: 5px; }
-  .promo-video-play svg { width: 12px; height: 12px; }
-  .promo-video-progress { align-self: end; padding-right: 14px; }
-  .promo-ticket { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 13px 15px; box-shadow: 4px 4px 0 var(--promo-wash); }
-  .promo-ticket-heading { grid-column: 1 / -1; font-size: 9px; }
-  .promo-ticket-date { margin: 0; align-self: center; font-size: 41px; letter-spacing: -2px; }
-  .promo-ticket-session { grid-column: 2; padding: 4px 0 4px 12px; border-top: 0; border-left: 1px dashed var(--promo-line); gap: 4px 7px; }
-  .promo-ticket-weekday { height: 30px; padding: 0 6px; font-size: 9px; }
-  .promo-ticket-session strong { font-size: 12px; }
-  .promo-ticket-zone { font-size: 8px; }
-  .promo-navigation { min-height: 42px; padding: 4px 13px 4px 20px; }
-  .promo-navigation-label { font-size: 9px; }
+  .promo-card-action { margin-top: 14px; gap: 8px 13px; }
+  .promo-card-button { min-height: 37px; padding: 8px 12px; gap: 13px; font-size: 11px; }
+  .promo-card-note { font-size: 10px; }
+  .promo-card-visual { align-self: end; }
+  .promo-lesson { display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; padding: 12px 15px; }
+  .promo-lesson-heading { font-size: 11px; }
+  .promo-lesson-mark { display: none; }
+  .promo-lesson-path { grid-column: 1 / -1; margin: 0; font-size: 10px; }
+  .promo-lesson-code { display: none; }
+  .promo-lesson-caption { grid-column: 2; grid-row: 1; align-self: center; font-size: 9px; }
+  .promo-date-panel { grid-template-columns: 1fr auto; min-height: 85px; padding: 12px 15px; }
+  .promo-date-main { display: grid; grid-template-columns: auto 1fr; column-gap: 9px; align-items: center; justify-content: start; border-right: 0; padding: 0 12px 0 0; }
+  .promo-date-month { grid-column: 1 / -1; font-size: 9px; }
+  .promo-date-main time { font-size: 38px; letter-spacing: -1px; }
+  .promo-date-weekday { align-self: end; margin: 0 0 5px; font-size: 10px; }
+  .promo-date-info { border-left: 1px solid var(--promo-line); padding: 0 0 0 14px; }
+  .promo-date-info strong { font-size: 14px; }
+  .promo-date-info p { margin-top: 8px; font-size: 9px; }
+  .promo-calendar { padding: 11px 14px; }
+  .promo-calendar-header { font-size: 10px; }
+  .promo-calendar-days { margin: 7px 0; gap: 4px; }
+  .promo-calendar-days > span { gap: 2px; padding: 4px 2px; font-size: 8px; }
+  .promo-calendar-days b { font-size: 14px; }
+  .promo-calendar-session { font-size: 9px; }
+  .promo-calendar-session > span { font-size: 8px; }
+  .promo-navigation { padding: 0 10px 0 18px; gap: 14px; }
+  .promo-dots { gap: 13px; }
+  .promo-dots button { height: 45px; font-size: 10px; }
+  .promo-navigation-controls { gap: 0; }
+  .promo-navigation-controls .promo-direction { display: none; }
+  #promo-pause { width: 36px; height: 40px; margin-left: 0; }
 }
 @media (max-width: 360px) {
-  .promo-card { padding: 19px 17px; min-height: 336px; }
-  .promo-card h2 { font-size: 23px; }
-  .promo-ticket { gap: 7px; padding: 12px; }
-  .promo-ticket-date { font-size: 36px; }
-  .promo-ticket-session { padding-left: 9px; gap: 4px 6px; }
-  .promo-ticket-session strong { font-size: 11px; }
+  .promo-card { padding: 19px 17px 17px; gap: 15px; min-height: 302px; }
+  .promo-card h2 { font-size: 22px; }
+  .promo-card-action { gap: 8px 11px; }
+  .promo-card-note { font-size: 9px; }
+  .promo-date-panel { padding: 10px 12px; }
+  .promo-date-info { padding-left: 10px; }
+  .promo-date-info strong { font-size: 13px; }
+  .promo-lesson { padding: 11px 12px; gap: 9px; }
+  .promo-lesson-caption { font-size: 8px; }
+  .promo-dots { gap: 9px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .promo-card-button svg, .promo-dots button::after { transition: none; }
+  .promo-card-button, .promo-card-button svg, .promo-navigation-controls > button { transition: none; }
 }

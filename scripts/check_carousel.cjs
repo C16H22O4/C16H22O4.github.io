@@ -9,6 +9,7 @@ const controller = source.slice(source.indexOf('function initHomeCarousel('), so
 
 function fixture({ reduced = false, hovered = false, count = 2 } = {}) {
   let now = 0, nextId = 0;
+  const animations = [];
   const tasks = new Map();
   const schedule = (fn, delay, repeat = false) => {
     const id = ++nextId;
@@ -50,6 +51,12 @@ function fixture({ reduced = false, hovered = false, count = 2 } = {}) {
     }
     matches(selector) { return selector === ':hover' ? hovered : this.focusVisible; }
     setAttribute(key, value) { this.attributes[key] = value; }
+    querySelector(selector) { return selector === '.promo-tab-fill' ? this : null; }
+    animate(keyframes, options) {
+      const animation = { keyframes, options, time: now, cancelled: false, cancel() { this.cancelled = true; } };
+      animations.push(animation);
+      return animation;
+    }
     closest() { return this.dataset.slide === undefined ? null : this; }
     set innerHTML(html) {
       this.children = [...html.matchAll(/data-slide="(\d+)"/g)].map(([, slide]) => {
@@ -62,9 +69,11 @@ function fixture({ reduced = false, hovered = false, count = 2 } = {}) {
   const carousel = new Element();
   const track = new Element(carousel);
   const slides = Array.from({ length: count }, () => new Element(track));
+  slides.forEach((slide, i) => { slide.dataset.title = ['备赛视频', '省赛模拟', '牛客寒假营'][i]; slide.id = `slide-${i}`; });
   const navigation = new Element(carousel);
   const dots = new Element(navigation);
   const pause = new Element(navigation);
+  const announcement = new Element();
   const prev = new Element(navigation), next = new Element(navigation);
   const outside = new Element(), link = new Element(slides[0]);
   const document = new Element();
@@ -72,7 +81,7 @@ function fixture({ reduced = false, hovered = false, count = 2 } = {}) {
   document.hidden = false;
   document.querySelector = selector => ({
     '#home-promo': carousel, '#promo-track': track, '#promo-navigation': navigation,
-    '#promo-dots': dots, '#promo-pause': pause, '#promo-prev': prev, '#promo-next': next,
+    '#promo-dots': dots, '#promo-pause': pause, '#promo-prev': prev, '#promo-next': next, '#promo-announcement': announcement,
   })[selector];
   track.querySelectorAll = () => slides;
   track.clientWidth = 350.66667;
@@ -108,10 +117,38 @@ function fixture({ reduced = false, hovered = false, count = 2 } = {}) {
     else element.emit('click');
   };
   return { advance, focus, click, track, slides, navigation, dots, pause, prev, next, outside, link,
-    carousel, document, media, window, state, transitions, index: () => Math.round(track.scrollLeft / track.clientWidth) };
+    carousel, document, media, window, state, transitions, announcement, animations, index: () => Math.round(track.scrollLeft / track.clientWidth) };
 }
 
 const cases = {
+  'named navigation exposes all three promotions and completes a full loop'() {
+    const f = fixture({ count: 3 });
+    assert.equal(f.dots.children.length, 3);
+    f.advance(3000); assert.equal(f.index(), 1);
+    f.advance(3000); assert.equal(f.index(), 2);
+    f.advance(3000); assert.equal(f.index(), 0);
+    f.click(f.dots.children[2]);
+    assert.equal(f.announcement.textContent, '牛客寒假营，第 3 条，共 3 条');
+  },
+  'visible countdown resets after selection and stops with explicit pause'() {
+    const f = fixture();
+    assert.equal(f.animations.at(-1).options.duration, 3000);
+    f.advance(1500); f.click(f.next);
+    assert.equal(f.animations.at(-1).time, 1500);
+    f.click(f.pause);
+    assert.equal(f.pause.dataset.paused, 'true');
+    assert(f.animations.every(animation => animation.cancelled));
+    const count = f.animations.length;
+    f.advance(6000); assert.equal(f.animations.length, count);
+    f.click(f.pause); assert.equal(f.pause.dataset.paused, 'false');
+    assert.equal(f.animations.at(-1).cancelled, false);
+  },
+  'reduced motion never animates the countdown even after resuming'() {
+    const f = fixture({ reduced: true });
+    f.click(f.pause); f.advance(3000);
+    assert.equal(f.index(), 1);
+    assert.equal(f.animations.length, 0);
+  },
   'automatically advances every 3 seconds, including while hovered'() {
     const f = fixture({ hovered: true });
     f.advance(2999); assert.equal(f.index(), 0);

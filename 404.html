@@ -18,7 +18,7 @@
         document.documentElement.dataset.theme = theme;
       })();
     </script>
-    <link rel="stylesheet" href="/styles.css?v=20261205-promo-redesign">
+    <link rel="stylesheet" href="/styles.css?v=20261205-promo-studio">
   </head>
   <body>
     <header class="site-header">
@@ -44,64 +44,63 @@
       </section>
 
       <section id="home-view" class="home-view" hidden>
-        <section class="promo-carousel" id="home-promo" aria-roledescription="轮播" aria-label="推荐内容">
+        <section class="promo-carousel" id="home-promo" aria-roledescription="轮播" aria-label="备赛推荐">
           <div class="promo-track" id="promo-track" tabindex="0" aria-label="左右滑动查看推荐">
-            <article class="promo-slide promo-bili-slide" aria-roledescription="幻灯片" aria-label="B 站备赛频道">
+            <article class="promo-slide promo-bili-slide" id="promo-bili" data-title="备赛视频" aria-roledescription="幻灯片" aria-label="B 站备赛频道">
               <a class="promo-card" href="https://space.bilibili.com/182121317" target="_blank" rel="noopener noreferrer" aria-label="前往 yeVegetable 的 B 站频道，查看备赛思路、算法入门与真题讲解">
                 <div class="promo-card-copy">
-                  <p class="promo-card-eyebrow"><span class="promo-brand">B 站频道</span><span>yeVegetable</span></p>
-                  <h2>备赛思路，<span>真题实战。</span></h2>
-                  <p class="promo-card-description">打破信息差，把每一道真题讲明白。</p>
+                  <p class="promo-card-eyebrow"><span class="promo-platform">B 站</span>yeVegetable 的备赛频道</p>
+                  <h2>把真题讲透，把思路练熟。</h2>
+                  <p class="promo-card-description">备赛路线、算法入门与真题复盘，<wbr>一起把解题思路落到代码。</p>
+                  <div class="promo-card-action"><span class="promo-card-button">看备赛视频 <svg viewBox="0 0 15 15" fill="none" aria-hidden="true"><path d="M8.14645 3.14645a.5.5 0 0 1 .7071 0l4 4a.5.5 0 0 1 0 .7071l-4 4a.5.5 0 0 1-.7071-.7071L11.2929 8H2.5a.5.5 0 0 1 0-1h8.7929L8.14645 3.85355a.5.5 0 0 1 0-.7071Z" fill="currentColor"/></svg></span><span class="promo-card-note">视频讲解 / 直播复盘</span></div>
                 </div>
-                <div class="promo-card-action"><span class="promo-card-button">进入频道 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span><span class="promo-card-note">算法入门 / 真题讲解 / 直播复盘</span></div>
-                <div class="promo-video promo-card-visual" aria-hidden="true">
-                  <div class="promo-video-toolbar"><span class="promo-window-dots"><i></i><i></i><i></i></span><span>yeVegetable</span><span class="promo-video-live">视频 &amp; 直播</span></div>
-                  <div class="promo-video-screen"><span class="promo-video-code">&lt;/&gt;</span><svg class="promo-video-tv" viewBox="0 0 120 90"><path d="m37 8 12 15M83 8 71 23M21 25h78a9 9 0 0 1 9 9v43a9 9 0 0 1-9 9H21a9 9 0 0 1-9-9V34a9 9 0 0 1 9-9Z"/><path d="m33 47 12 3m42-3-12 3M46 66q14 10 28 0"/></svg><span class="promo-video-play"><svg viewBox="0 0 24 24"><path d="m9 6 9 6-9 6Z"/></svg></span></div>
-                  <div class="promo-video-progress"><span></span><i></i></div>
+                <div class="promo-lesson promo-card-visual" aria-hidden="true">
+                  <div class="promo-lesson-heading"><span>真题复盘</span><span class="promo-lesson-mark">&lt;/&gt;</span></div>
+                  <div class="promo-lesson-path"><span>读懂题意</span><i></i><span>拆解思路</span><i></i><span>写出代码</span></div>
+                  <div class="promo-lesson-code"><span></span><span></span><span></span><span></span></div>
+                  <p class="promo-lesson-caption">不只看答案，也理解为什么。</p>
                 </div>
               </a>
             </article>
-            <article class="promo-slide promo-mock-slide" aria-roledescription="幻灯片" aria-label="第二届⌬杯蓝桥杯省赛模拟赛">
+            <article class="promo-slide promo-mock-slide" id="promo-mock" data-title="省赛模拟" aria-roledescription="幻灯片" aria-label="第二届⌬杯蓝桥杯省赛模拟赛">
               <a class="promo-card" href="https://www.luogu.com.cn/contest/372249" target="_blank" rel="noopener noreferrer" aria-label="参加第二届⌬杯蓝桥杯省赛模拟赛，2026年12月13日周日14:00至18:00，北京时间，8道题，支持C++、Python、Java">
                 <div class="promo-card-copy">
-                  <p class="promo-card-eyebrow"><span class="promo-brand">洛谷模拟赛</span><span class="promo-cup">第二届<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7Z"/><circle cx="12" cy="12" r="5"/></svg>杯</span></p>
-                  <h2>蓝桥杯模拟赛，<span>上场练练。</span></h2>
-                  <p class="promo-card-description">对标省赛真题，检验模拟、枚举、DFS 等暴力拿分技巧。</p>
+                  <p class="promo-card-eyebrow"><span class="promo-cup">第二届<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7Z"/><circle cx="12" cy="12" r="5"/></svg>杯</span><span>洛谷线上赛</span></p>
+                  <h2>蓝桥杯省赛模拟赛</h2>
+                  <p class="promo-card-description">模拟、枚举、DFS，<wbr>把学过的拿分技巧放进一场实战。</p>
+                  <div class="promo-card-action"><span class="promo-card-button">去洛谷参赛 <svg viewBox="0 0 15 15" fill="none" aria-hidden="true"><path d="M8.14645 3.14645a.5.5 0 0 1 .7071 0l4 4a.5.5 0 0 1 0 .7071l-4 4a.5.5 0 0 1-.7071-.7071L11.2929 8H2.5a.5.5 0 0 1 0-1h8.7929L8.14645 3.85355a.5.5 0 0 1 0-.7071Z" fill="currentColor"/></svg></span><span class="promo-card-note">8 道题 / 4 小时</span></div>
                 </div>
-                <div class="promo-card-action"><span class="promo-card-button">去洛谷参赛 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span><span class="promo-card-note">8 道题 / 4 小时 · C++ / Python / Java</span></div>
-                <div class="promo-ticket promo-card-visual">
-                  <div class="promo-ticket-heading"><span>比赛日程</span><span class="promo-ticket-year">2026</span></div>
-                  <time class="promo-ticket-date" datetime="2026-12-13T14:00:00+08:00">12.13</time>
-                  <div class="promo-ticket-session"><span class="promo-ticket-weekday">周日</span><strong>14:00–18:00</strong><span class="promo-ticket-zone">2026 · 北京时间</span></div>
+                <div class="promo-date-panel promo-card-visual">
+                  <div class="promo-date-main"><span class="promo-date-month">2026 年 12 月</span><time datetime="2026-12-13T14:00:00+08:00">13</time><span class="promo-date-weekday">周日</span></div>
+                  <div class="promo-date-info"><strong>14:00–18:00</strong><span>北京时间</span><p>C++ / Python / Java</p></div>
                 </div>
               </a>
             </article>
-            <article class="promo-slide promo-winter-slide" aria-roledescription="幻灯片" aria-label="2027 牛客寒假营，第一场由我出题">
+            <article class="promo-slide promo-winter-slide" id="promo-winter" data-title="牛客寒假营" aria-roledescription="幻灯片" aria-label="2027 牛客寒假营，第一场由我出题">
               <a class="promo-card" href="https://ac.nowcoder.com/acm/contest/143814" target="_blank" rel="noopener noreferrer" aria-label="查看2027牛客寒假算法基础集训营第一场，由yeVegetable出题，2027年1月27日周三14:00至18:00，北京时间">
                 <div class="promo-card-copy">
-                  <p class="promo-card-eyebrow"><span class="promo-brand">牛客竞赛</span><span>算法基础集训营</span></p>
+                  <p class="promo-card-eyebrow">牛客算法基础集训营</p>
                   <h2>2027 牛客寒假营</h2>
-                  <p class="promo-card-description">第一场由我出题。寒假一起练算法，第一场见。</p>
+                  <p class="promo-card-description">第一场，由我出题。<wbr>寒假一起练算法，1 月 27 日见。</p>
+                  <div class="promo-card-action"><span class="promo-card-button">查看第一场 <svg viewBox="0 0 15 15" fill="none" aria-hidden="true"><path d="M8.14645 3.14645a.5.5 0 0 1 .7071 0l4 4a.5.5 0 0 1 0 .7071l-4 4a.5.5 0 0 1-.7071-.7071L11.2929 8H2.5a.5.5 0 0 1 0-1h8.7929L8.14645 3.85355a.5.5 0 0 1 0-.7071Z" fill="currentColor"/></svg></span><span class="promo-card-note">出题人 yeVegetable</span></div>
                 </div>
-                <div class="promo-card-action"><span class="promo-card-button">查看第一场 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></span><span class="promo-card-note">第一场 · yeVegetable 出题</span></div>
-                <div class="promo-ticket promo-card-visual">
-                  <div class="promo-ticket-heading"><span>寒假营 · 第一场</span><span class="promo-ticket-year">2027</span></div>
-                  <time class="promo-ticket-date" datetime="2027-01-27T14:00:00+08:00">01.27</time>
-                  <div class="promo-ticket-session"><span class="promo-ticket-weekday">周三</span><strong>14:00–18:00</strong><span class="promo-ticket-zone">2027 · 北京时间</span></div>
+                <div class="promo-calendar promo-card-visual">
+                  <div class="promo-calendar-header"><span>2027 年 1 月</span><span>第一场</span></div>
+                  <div class="promo-calendar-days" aria-hidden="true"><span>一<b>25</b></span><span>二<b>26</b></span><span class="promo-calendar-selected">三<b>27</b></span><span>四<b>28</b></span><span>五<b>29</b></span></div>
+                  <div class="promo-calendar-session"><time datetime="2027-01-27T14:00:00+08:00">1 月 27 日 14:00–18:00</time><span>北京时间</span></div>
                 </div>
               </a>
             </article>
           </div>
           <div class="promo-navigation" id="promo-navigation" hidden>
-            <span class="promo-navigation-label">备赛推荐</span>
+            <div class="promo-dots" id="promo-dots" aria-label="选择推荐内容"></div>
             <div class="promo-navigation-controls">
-              <button type="button" id="promo-prev" aria-label="上一条推荐">←</button>
-              <div class="promo-dots" id="promo-dots" aria-label="推荐分页"></div>
-              <button type="button" id="promo-next" aria-label="下一条推荐">→</button>
-              <span class="promo-control-divider" aria-hidden="true"></span>
-              <button type="button" id="promo-pause" aria-label="暂停轮播" aria-pressed="false">Ⅱ</button>
+              <button class="promo-direction" type="button" id="promo-prev" aria-label="上一条推荐"><svg viewBox="0 0 15 15" fill="none" aria-hidden="true"><path d="M6.85355 3.14645a.5.5 0 0 0-.7071 0l-4 4a.5.5 0 0 0 0 .7071l4 4a.5.5 0 0 0 .7071-.7071L3.70711 8H12.5a.5.5 0 0 0 0-1H3.70711l3.14644-3.14645a.5.5 0 0 0 0-.7071Z" fill="currentColor"/></svg></button>
+              <button class="promo-direction" type="button" id="promo-next" aria-label="下一条推荐"><svg viewBox="0 0 15 15" fill="none" aria-hidden="true"><path d="M8.14645 3.14645a.5.5 0 0 1 .7071 0l4 4a.5.5 0 0 1 0 .7071l-4 4a.5.5 0 0 1-.7071-.7071L11.2929 8H2.5a.5.5 0 0 1 0-1h8.7929L8.14645 3.85355a.5.5 0 0 1 0-.7071Z" fill="currentColor"/></svg></button>
+              <button type="button" id="promo-pause" aria-label="暂停轮播" aria-pressed="false" data-paused="false"><svg class="promo-pause-icon" viewBox="0 0 15 15" aria-hidden="true"><path d="M5 3.5v8m5-8v8" fill="none" stroke="currentColor" stroke-width="1.7"/></svg><svg class="promo-play-icon" viewBox="0 0 15 15" aria-hidden="true"><path d="m5 3 7 4.5L5 12Z" fill="currentColor"/></svg></button>
             </div>
           </div>
+          <span class="promo-announcement" id="promo-announcement" role="status" aria-live="polite" aria-atomic="true"></span>
         </section>
 
         <div class="home-intro">
@@ -424,6 +423,6 @@
         </div>
       </section>
     </main>
-    <script src="/app.js?v=20261204-broad-search"></script>
+    <script src="/app.js?v=20261205-promo-studio"></script>
   </body>
 </html>

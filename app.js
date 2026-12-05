@@ -1891,17 +1891,22 @@ function initHomeCarousel() {
   navigation.hidden = slides.length < 2;
   if (slides.length < 2) return;
   const dots = document.querySelector("#promo-dots");
-  dots.innerHTML = slides.map((slide, i) =>
-    `<button type="button" aria-label="推荐 ${i + 1}" aria-current="${i === 0}" data-slide="${i}"></button>`).join("");
+  const titles = slides.map((slide, i) => slide.dataset.title || `推荐 ${i + 1}`);
+  dots.innerHTML = slides.map((slide, i) => {
+    const title = titles[i].replace(/[&<>\"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '\"': "&quot;" })[char]);
+    return `<button type="button" aria-label="${title}" aria-current="${i === 0}" aria-controls="${slide.id || `promo-slide-${i}`}" data-slide="${i}"><span>${title}</span><span class="promo-tab-line" aria-hidden="true"><span class="promo-tab-fill"></span></span></button>`;
+  }).join("");
+  const announcement = document.querySelector("#promo-announcement");
   let active = 0;
   let timer;
+  let progressAnimation;
   let pointerInteracting = false;
   let manualScroll = false;
   const pauseButton = document.querySelector("#promo-pause");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let paused = reducedMotion.matches;
   const updatePauseButton = () => {
-    pauseButton.textContent = paused ? "▶" : "Ⅱ";
+    pauseButton.dataset.paused = String(paused);
     pauseButton.setAttribute("aria-label", paused ? "继续轮播" : "暂停轮播");
     pauseButton.setAttribute("aria-pressed", String(paused));
   };
@@ -1911,19 +1916,37 @@ function initHomeCarousel() {
     active = (index + slides.length) % slides.length;
     track.scrollTo({ left: active * track.clientWidth, behavior: reducedMotion.matches ? "instant" : "smooth" });
   };
-  const stop = () => window.clearInterval(timer);
+  const restartProgress = () => {
+    progressAnimation?.cancel();
+    progressAnimation = null;
+    if (reducedMotion.matches) return;
+    const progress = dots.children[active]?.querySelector(".promo-tab-fill");
+    progressAnimation = progress?.animate?.(
+      [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+      { duration: 3000, easing: "linear", fill: "forwards" });
+  };
+  const stop = () => {
+    window.clearInterval(timer);
+    progressAnimation?.cancel();
+    progressAnimation = null;
+  };
   const start = () => {
     stop();
     // Keep focused slide content stable for keyboard users. Pointer focus and
     // the navigation controls must not prevent playback, especially Resume.
     const keyboardReading = track.contains(document.activeElement) && document.activeElement.matches(":focus-visible");
     if (!paused && !pointerInteracting && !document.hidden && state.mode === "home" && !keyboardReading) {
-      timer = window.setInterval(() => goTo(active + 1), 3000);
+      restartProgress();
+      timer = window.setInterval(() => {
+        goTo(active + 1);
+        restartProgress();
+      }, 3000);
     }
   };
   const selectSlide = (index) => {
     goTo(index);
     start();
+    if (announcement) announcement.textContent = `${titles[active]}，第 ${active + 1} 条，共 ${slides.length} 条`;
   };
   carousel.addEventListener("pointerdown", () => {
     pointerInteracting = true;
