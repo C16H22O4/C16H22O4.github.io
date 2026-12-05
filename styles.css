@@ -292,17 +292,17 @@ html[data-theme="dark"] .home-view { --home-accent: #7dd3e3; --home-accent-soft:
 .promo-card:active .promo-card-button { transform: scale(.98); }
 .promo-card-note { color: var(--promo-muted); font-size: 11px; }
 .promo-card-visual { min-width: 0; }
-.promo-lesson { border: 1px solid var(--promo-line); border-radius: 9px; padding: 15px 19px; background: var(--promo-paper); }
-.promo-lesson-heading { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 650; }
-.promo-lesson-mark { color: var(--promo-accent); font: 16px Consolas, monospace; }
-.promo-lesson-path { display: flex; align-items: center; gap: 8px; margin-top: 18px; color: var(--promo-muted); font-size: 10px; }
-.promo-lesson-path i { flex: 1; height: 1px; min-width: 8px; background: var(--promo-line); }
-.promo-lesson-code { display: grid; gap: 5px; margin: 13px 0; padding: 0 0 0 11px; border-left: 2px solid var(--promo-soft); }
-.promo-lesson-code span { display: block; width: 75%; height: 3px; background: var(--promo-soft); border-radius: 2px; }
-.promo-lesson-code span:nth-child(2) { width: 90%; }
-.promo-lesson-code span:nth-child(3) { width: 60%; background: var(--promo-line); }
-.promo-lesson-code span:nth-child(4) { width: 38%; }
-.promo-lesson-caption { margin: 0; color: var(--promo-muted); font-size: 10px; }
+.promo-bili-card { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 36px; }
+.promo-bili-card h2 { max-width: 12em; font-size: 29px; }
+.promo-bili-card .promo-card-description { max-width: 24em; }
+.promo-collections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding: 0; border: 1px solid var(--promo-line); border-radius: 9px; background: var(--promo-paper); list-style: none; overflow: hidden; }
+.promo-collections > li { min-width: 0; padding: 12px 16px; }
+.promo-collections > li:nth-child(even) { border-left: 1px solid var(--promo-line); }
+.promo-collections > li:nth-child(n+3) { border-top: 1px solid var(--promo-line); }
+.promo-collections h3 { margin: 0; color: var(--promo-ink); font-size: 13px; font-weight: 650; line-height: 1.5; }
+.promo-collections p { margin: 4px 0 0; color: var(--promo-muted); font-size: 10px; line-height: 1.7; }
+.promo-collection-live { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.promo-collection-format { flex-shrink: 0; color: var(--promo-accent); font-size: 10px; }
 .promo-date-panel { display: grid; grid-template-columns: 112px 1fr; align-items: center; min-height: 168px; background: var(--promo-paper); border: 1px solid var(--promo-line); border-radius: 9px; }
 .promo-date-main { display: flex; flex-direction: column; align-items: center; justify-content: center; align-self: stretch; padding: 12px 0; border-right: 1px solid var(--promo-line); }
 .promo-date-month { color: var(--promo-muted); font-size: 10px; }
@@ -1283,6 +1283,10 @@ tr:hover { background: var(--menu-hover); }
   .promo-date-panel { grid-template-columns: 92px 1fr; }
   .promo-date-info { padding: 12px; }
   .promo-date-info strong { font-size: 14px; }
+  .promo-bili-card { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 24px; }
+  .promo-bili-card h2 { font-size: 25px; }
+  .promo-collections > li { padding: 10px 12px; }
+  .promo-collections h3 { font-size: 12px; }
 }
 @media (max-width: 760px) {
   .promo-carousel { border-radius: 12px; margin-bottom: 22px; }
@@ -1294,12 +1298,13 @@ tr:hover { background: var(--menu-hover); }
   .promo-card-button { min-height: 37px; padding: 8px 12px; gap: 13px; font-size: 11px; }
   .promo-card-note { font-size: 10px; }
   .promo-card-visual { align-self: end; }
-  .promo-lesson { display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; padding: 12px 15px; }
-  .promo-lesson-heading { font-size: 11px; }
-  .promo-lesson-mark { display: none; }
-  .promo-lesson-path { grid-column: 1 / -1; margin: 0; font-size: 10px; }
-  .promo-lesson-code { display: none; }
-  .promo-lesson-caption { grid-column: 2; grid-row: 1; align-self: center; font-size: 9px; }
+  .promo-bili-card { grid-template-columns: minmax(0, 1fr); gap: 17px; }
+  .promo-bili-card h2 { max-width: none; font-size: 23px; }
+  .promo-bili-card .promo-card-description { display: none; }
+  .promo-collections > li { padding: 10px 12px; }
+  .promo-collections h3 { font-size: 12px; }
+  .promo-collections p { font-size: 10px; line-height: 1.6; }
+  .promo-collection-format { display: none; }
   .promo-date-panel { grid-template-columns: 1fr auto; min-height: 85px; padding: 12px 15px; }
   .promo-date-main { display: grid; grid-template-columns: auto 1fr; column-gap: 9px; align-items: center; justify-content: start; border-right: 0; padding: 0 12px 0 0; }
   .promo-date-month { grid-column: 1 / -1; font-size: 9px; }
@@ -1330,8 +1335,9 @@ tr:hover { background: var(--menu-hover); }
   .promo-date-panel { padding: 10px 12px; }
   .promo-date-info { padding-left: 10px; }
   .promo-date-info strong { font-size: 13px; }
-  .promo-lesson { padding: 11px 12px; gap: 9px; }
-  .promo-lesson-caption { font-size: 8px; }
+  .promo-bili-card h2 { font-size: 21px; }
+  .promo-collections > li { padding: 9px 10px; }
+  .promo-collections h3 { font-size: 11px; }
   .promo-dots { gap: 9px; }
 }
 @media (prefers-reduced-motion: reduce) {
