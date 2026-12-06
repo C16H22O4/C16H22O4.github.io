@@ -11,13 +11,13 @@ import gzip
 import hashlib
 import json
 from pathlib import Path
-import re
 
 from pypinyin import lazy_pinyin
 
 from pdf_awards import clean
 from build_person_filters import build_person_filters
 from build_search_cards import build_search_cards
+from search_tokens import tokens
 
 
 def read(path):
@@ -41,19 +41,6 @@ def token_shard(token):
     for i in range(0, len(raw), 2):
         h = ((h ^ (raw[i] | raw[i+1] << 8)) * 0x01000193) & 0xffffffff
     return h % 256
-
-
-def tokens(text):
-    text = clean(text).lower()
-    result = {"c:"+c for c in text}
-    result.update("n:"+text[i:i+2] for i in range(len(text)-1))
-    syllables = lazy_pinyin(text, errors=lambda x: list(x))
-    for value in {"".join(syllables), "".join(s[0] for s in syllables if s)}:
-        value = re.sub("[^a-z0-9]", "", value)
-        # Preserve the site's existing full-pinyin / initials prefix search.
-        for length in range(1,min(len(value),24)+1):
-            result.add("p:"+value[:length])
-    return result
 
 
 def write_tokens(out, directory, entries):
@@ -226,7 +213,7 @@ def main():
     print("Building name and school search indexes",flush=True)
     search=defaultdict(list)
     for i,(name,rows) in enumerate(name_rows.items(),1):
-        for token in tokens(name):
+        for token in tokens(name, person=True):
             search[token].extend(rows)
         if i%50000==0:print(f"Indexed {i}/{len(name_rows)} distinct names",flush=True)
     write_tokens(out,"search",search)

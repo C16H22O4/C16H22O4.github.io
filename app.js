@@ -18,7 +18,7 @@ const DEFAULT_PERSON_LANGUAGE = "C/C++";
 const QUERY_RATE_WINDOW_MS = 1000;
 const QUERY_RATE_MAX_REQUESTS = 10;
 // Bump when published data or its schema changes so returning visitors reload it.
-const STATIC_DATA_VERSION = "20261204-person-rank-order";
+const STATIC_DATA_VERSION = "20261206-surname-pinyin";
 const STATIC_LOAD_CONCURRENCY = 8;
 const THEME_STORAGE_KEY = "lanqiao-theme";
 const DEFAULT_THEME = "light";
@@ -487,9 +487,7 @@ function fuzzySubsequenceScore(query, values) {
 function versionedStaticUrl(url) {
   if (!String(url).startsWith("/data/")) return url;
   const separator = String(url).includes("?") ? "&" : "?";
-  // Only the manifest changed; retain cached copies of existing data shards.
-  const version = url === "/data/manifest.json" ? `${STATIC_DATA_VERSION}-search-cards-v2` : STATIC_DATA_VERSION;
-  return `${url}${separator}v=${encodeURIComponent(version)}`;
+  return `${url}${separator}v=${encodeURIComponent(STATIC_DATA_VERSION)}`;
 }
 
 async function fetchJson(url) {

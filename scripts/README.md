@@ -26,4 +26,13 @@ node scripts/check_frontend.cjs "../tmp/data-next"
 
 仅修改页面样式或交互时，更新 HTML 的 JS/CSS 版本即可。`STATIC_DATA_VERSION` 控制静态 JSON 的浏览器缓存，应仅在数据或数据协议发生变化时更新，避免每次页面调整都使已缓存的数据失效。项目通过静态 manifest 直接初始化，不再探测不存在的 `/api/meta`。
 
+姓名索引使用 `search_tokens.py` 中的多音姓氏规则，额外生成姓氏读音的全拼、首字母和它们的每个前缀；原有词语读音和中文索引保留。复姓优先匹配，规则仅应用于选手姓名，不应用于学校和省份。只更新姓名搜索时执行以下命令，获奖记录、学校和选手链接保持不变；该命令同时重建普通搜索索引、紧凑查询包和宽泛前缀包。发布时也要更新数据缓存版本和 HTML 脚本版本。
+
+```powershell
+python scripts/check_name_search.py
+python scripts/build_name_search.py data
+node scripts/check_search_cards.cjs
+node scripts/check_frontend.cjs
+```
+
 `validate_data.py` 会逐条比对 PDF 获奖记录与比赛分片，验证选手明细、奖项汇总、学校排行、学校与省份索引，并核验已知的母校与独立学院样本。`check_frontend.cjs` 直接运行 `app.js` 中的真实数据提供器，检查中文和拼音查询、个人与学校详情、分页、省赛和第十七届国赛。

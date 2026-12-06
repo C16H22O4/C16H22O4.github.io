@@ -105,6 +105,37 @@ function provider(packed) {
 const plain = value => JSON.parse(JSON.stringify(value));
 (async () => {
   const current = provider(true), legacy = provider(false);
+  // Surname aliases must survive both the compact packs and the base index.
+  // Use known Chinese identities as the independent oracle, not the new pinyin postings.
+  const surnameCases = [
+    ['曾令涵', ['zlh','zenglinghan','clh','cenglinghan']],
+    ['单一凡', ['syf','shanyifan']], ['解一博', ['xyb','xieyibo']],
+    ['区俊杰', ['ojj','oujunjie']], ['仇一帆', ['qyf','qiuyifan']],
+    ['查乾', ['zq','zhaqian']], ['翟一伟', ['zyw','zhaiyiwei']],
+    ['覃一哲', ['qyz','qinyizhe']], ['缪一鸣', ['mym','miaoyiming']],
+    ['单于婧', ['cyj','chanyujing']],
+  ];
+  for (const [name, queries] of surnameCases) {
+    const identities = [...people.values()].filter(raw=>raw[3]===name);
+    assert(identities.length, `Missing test identity ${name}`);
+    for (const q of queries) for (const candidate of [current,legacy]) {
+      const rows = new Set(await candidate.value.candidateIds(q));
+      for (const raw of identities) assert(rows.has(raw[0]), `${q} must find ${name}`);
+    }
+  }
+  const zeng = [...people.values()].find(raw=>raw[3]==='曾令涵');
+  const school = read('dict.json').schools.find(raw=>raw[0]===zeng[4])[1];
+  for (const q of ['zlh','ZLH','ｚｌｈ','zenglinghan','clh']) {
+    const params = new URLSearchParams({q,school,editions:'all'});
+    const result = await current.value.search(params,1);
+    assert(result.items.some(person=>person.id===zeng[2]), `${q} must display 曾令涵`);
+    assert.deepEqual(plain(result),plain(await legacy.value.search(params,1)));
+  }
+  const aliasQuery = provider(true);
+  await aliasQuery.value.search(new URLSearchParams({q:'zenglinghan'}),1);
+  assert.equal(aliasQuery.requests.length,3,'Surname full pinyin must retain the 3-request fast path');
+  assert(aliasQuery.requests.every(url=>!/\/(people|details|person_filters)\//.test(url)));
+  console.log('PASS: surname full pinyin/initials find real identities, retain old aliases, and use compact query packs.');
   const cases = [
     {q:'fcy'}, {q:'FCY'}, {q:'ｆｃｙ'}, {q:'fangchengye'}, {q:'fangchengyex'},
     {q:'孙涛'}, {q:'王伟'}, {q:'张'}, {q:'notaname'}, {q:'x'},
