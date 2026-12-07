@@ -13,6 +13,10 @@ html[data-theme="dark"] .training-shell {
 .training-intro h1 { margin: 0 0 12px; font-size: clamp(26px, 3vw, 36px); font-weight: 650; letter-spacing: -.5px; }
 .training-intro-copy > p { margin: 0; color: var(--copy); font-size: 14px; line-height: 1.9; }
 .training-intro-copy > .training-applicability { margin: 0 0 8px; color: var(--training-accent); font-size: 17px; font-weight: 600; }
+.past-papers-note { padding: 20px 24px; border: 1px solid var(--warning-border); border-left-width: 4px; border-radius: 7px; background: var(--warning-bg); color: var(--warning-text); }
+.past-papers-note h2 { margin: 0 0 8px; font-size: 18px; font-weight: 650; }
+.past-papers-note p { margin: 0; font-size: 14px; line-height: 1.9; }
+.past-papers-note strong { font-weight: 750; }
 .training-video { padding: 22px 24px 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 .training-video-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .training-video-author { display: flex; align-items: center; gap: 9px; color: var(--copy); font-size: 13px; }
@@ -62,6 +66,8 @@ html[data-theme="dark"] .training-shell {
   .training-intro { align-items: flex-start; flex-direction: column; gap: 16px; padding: 23px 0; }
   .training-intro h1 { margin-top: 0; font-size: 26px; letter-spacing: 0; }
   .training-intro-copy > p { font-size: 13px; }
+  .past-papers-note { padding: 17px 18px; }
+  .past-papers-note h2 { font-size: 17px; }
   .training-video { padding: 18px; }
   .training-video-top { gap: 8px; }
   .training-video-author { gap: 6px; font-size: 12px; }
