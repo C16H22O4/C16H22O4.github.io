@@ -1220,7 +1220,11 @@ a:hover {
 button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 tr:hover { background: var(--menu-hover); }
 @media (max-width: 1000px) {
-  .site-header { padding: 0 24px; gap: 28px; }
+  .site-header { display: grid; height: auto; grid-template-columns: minmax(0, 1fr) auto auto; padding: 12px 24px 0; gap: 8px 20px; }
+  .brand-link { grid-column: 1; grid-row: 1; }
+  .site-header > .theme-toggle { grid-column: 3; grid-row: 1; }
+  .site-header > .global-language { grid-column: 2; grid-row: 1; margin-left: 0; }
+  .main-nav { grid-column: 1 / -1; grid-row: 2; height: 42px; flex-wrap: nowrap; }
   .competition-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
@@ -1273,7 +1277,8 @@ tr:hover { background: var(--menu-hover); }
   .global-language > span { display: none; }
   .global-language select { width: 86px; height: 30px; font-size: 12px; }
   .global-language + .theme-toggle { grid-column: 3; }
-  .main-nav { flex-wrap: nowrap; gap: 20px; }
+  .main-nav { flex-wrap: wrap; gap: 0 20px; height: auto; }
+  .nav-link { height: 40px; flex-shrink: 0; }
 }
 
 @media (max-width: 1000px) and (min-width: 761px) {
@@ -1328,6 +1333,10 @@ tr:hover { background: var(--menu-hover); }
   #promo-pause { width: 36px; height: 40px; margin-left: 0; }
 }
 @media (max-width: 360px) {
+  .site-header:has(.global-language) .brand-link { font-size: 14px; gap: 5px; }
+  .site-header:has(.global-language) .brand-logo { width: 18px; height: 18px; }
+  .site-header > .global-language select { width: 76px; }
+  .site-header > .global-language + .theme-toggle { min-width: 50px; padding: 0 8px; }
   .promo-card { padding: 19px 17px 17px; gap: 15px; min-height: 302px; }
   .promo-card h2 { font-size: 22px; }
   .promo-card-action { gap: 8px 11px; }

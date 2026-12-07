@@ -14,8 +14,8 @@
         document.documentElement.dataset.theme = stored === "dark" ? "dark" : "light";
       })();
     </script>
-    <link rel="stylesheet" href="/styles.css?v=20261204-home-top">
-    <link rel="stylesheet" href="/training/training.css?v=20261204-applicability">
+    <link rel="stylesheet" href="/styles.css?v=20261207-past-papers">
+    <link rel="stylesheet" href="/training/training.css?v=20261207-past-papers">
     <script src="/training/training.js?v=20261204-training" defer></script>
   </head>
   <body>
@@ -27,6 +27,7 @@
         <a class="nav-link" href="/?mode=person">选手</a>
         <a class="nav-link" href="/?mode=school">学校</a>
         <a class="nav-link is-active" href="/training/" aria-current="page">备赛题单</a>
+        <a class="nav-link" href="/past-papers/">蓝桥杯真题</a>
       </nav>
       <button class="theme-toggle" id="theme-toggle" type="button" aria-label="切换到深色主题">深色</button>
     </header>
@@ -37,7 +38,7 @@
         <div class="training-intro-copy">
 
           <h1>蓝桥杯省一备赛题单</h1>
-          <p class="training-applicability">题单适用于所有组别、所有语言。</p>
+          <p class="training-applicability">题单适用于各组别；STL 部分面向 C++。</p>
           <p>题单在洛谷练习，全部免费。</p>
         </div>
       </header>
@@ -65,7 +66,7 @@
         <a href="#syntax">语法基础</a>
         <a href="#algorithms">省一算法</a>
         <a href="#practice">综合练习</a>
-
+        <a class="training-jump-external" href="/past-papers/">蓝桥杯真题 <span aria-hidden="true">↗</span></a>
       </nav>
 
         <section class="training-section" id="syntax" aria-labelledby="syntax-title">
@@ -110,6 +111,11 @@
                 <div class="training-card-heading"><h3>函数与结构体</h3><span class="training-card-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
                 <p>函数调用、参数传递与结构体。</p>
 
+              </a>
+              <a class="training-card" href="https://www.luogu.com.cn/training/784565" target="_blank" rel="noopener noreferrer" aria-label="STL，在新标签页打开洛谷题单 784565">
+                <div class="training-card-top"><span class="training-id">#784565</span></div>
+                <div class="training-card-heading"><h3>STL</h3><span class="training-card-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span></div>
+                <p>C++ 标准模板库练习。</p>
               </a>
           </div>
         </section>
@@ -177,6 +183,7 @@
         </section>
 
       <footer class="training-footer">
+        <a href="/past-papers/">蓝桥杯真题 <span aria-hidden="true">→</span></a>
         <a href="/">返回获奖查询 <span aria-hidden="true">→</span></a>
       </footer>
     </main>
